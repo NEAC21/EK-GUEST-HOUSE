@@ -3,16 +3,24 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StaffShell from '@/components/StaffShell';
 import { api, money, fmtDate, compressImage } from '@/lib/client';
+import { BANKS, BANK_IDS } from '@/lib/banks';
 
 export default function Admin() { return <StaffShell roles={['admin']}>{() => <Tabs />}</StaffShell>; }
 
 function Tabs() {
   const [tab, setTab] = useState('bookings');
-  const T = [['bookings', 'Bookings'], ['types', 'Room types'], ['rooms', 'Rooms'], ['settings', 'Settings'], ['staff', 'Staff']];
+  const T = [['bookings', 'Bookings'], ['types', 'Room types'], ['rooms', 'Rooms'], ['payments', 'Payments'], ['settings', 'Settings'], ['staff', 'Staff']];
+  const [credits, setCredits] = useState(null);
+  const refreshCredits = useCallback(() => api('/api/admin/verify-keys').then((d) => setCredits(d)).catch(() => {}), []);
+  useEffect(() => { refreshCredits(); }, [refreshCredits]);
+  const low = credits && credits.total_left <= 20;
   return (
     <>
-      <div className="tabs">{T.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs">{T.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {credits && <span className="muted" style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 14 }} title="verify.et checks left across all active keys">Checks left: <b>{credits.total_left}</b> ({credits.usable_keys} {credits.usable_keys === 1 ? 'key' : 'keys'})</span>}</div>
+      {low && <p className="err" style={{ margin: '10px 0' }}>{credits.total_left === 0 ? 'No verify.et checks are left, so online payments cannot be confirmed automatically.' : `Only ${credits.total_left} verify.et checks are left.`} Open Payments to add a key.</p>}
       {tab === 'bookings' && <Bookings />}{tab === 'types' && <Types />}{tab === 'rooms' && <Rooms />}
+      {tab === 'payments' && <Payments onChange={setCredits} />}
       {tab === 'settings' && <Settings />}{tab === 'staff' && <Staff />}
     </>
   );
@@ -189,6 +197,82 @@ function Settings() {
       {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
       <button className="btn gold">Save settings</button>
     </form>
+  );
+}
+
+function Payments({ onChange }) {
+  const [accts, setAccts] = useState(null), [accMsg, setAccMsg] = useState(''), [accErr, setAccErr] = useState('');
+  const [pool, setPool] = useState(null), [err, setErr] = useState(''), [nk, setNk] = useState({ label: '', key: '' }), [busy, setBusy] = useState(false);
+  const apply = (d) => { setPool(d); onChange?.(d); };
+  useEffect(() => {
+    api('/api/settings').then((s) => setAccts(s.payment_accounts || [])).catch((e) => setAccErr(e.message));
+    api('/api/admin/verify-keys').then(apply).catch((e) => setErr(e.message));
+  }, []);
+  const saveAccts = async (e) => {
+    e.preventDefault(); setAccErr(''); setAccMsg('');
+    try { const d = await api('/api/admin/settings', { method: 'PUT', body: { payment_accounts: accts } }); setAccts(d.settings.payment_accounts); setAccMsg('Saved. Guests now see these accounts.'); }
+    catch (x) { setAccErr(x.message); }
+  };
+  const setRow = (i, k) => (e) => setAccts(accts.map((a, j) => (j === i ? { ...a, [k]: e.target.value } : a)));
+  const addKey = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try { apply(await api('/api/admin/verify-keys', { method: 'POST', body: nk })); setNk({ label: '', key: '' }); } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  const act = async (k, body) => { setErr(''); try { apply(await api(`/api/admin/verify-keys/${k.id}`, { method: 'PATCH', body })); } catch (x) { setErr(x.message); } };
+  const del = async (k) => { if (!window.confirm(`Delete "${k.label}"? Its credit count is lost.`)) return; try { apply(await api(`/api/admin/verify-keys/${k.id}`, { method: 'DELETE' })); } catch (x) { setErr(x.message); } };
+  const setVal = (k) => { const v = window.prompt(`Credits left for "${k.label}" (0 to ${k.quota}):`, String(k.remaining)); if (v !== null && v !== '') act(k, { remaining: Number(v) }); };
+  const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <>
+      <form className="card" onSubmit={saveAccts}>
+        <h3 style={{ marginBottom: 6 }}>Where guests send their payment</h3>
+        <p className="note" style={{ marginTop: 0 }}>One account per bank or wallet. Guests see these and pay from their own app. verify.et then checks that the money reached this account, so type the number exactly (a phone number for Telebirr, M-Pesa and CBE Birr).</p>
+        {accts === null ? <p>Loading…</p> : <>
+          {accts.map((a, i) => (
+            <div className="grid2" key={i} style={{ alignItems: 'end', marginBottom: 8 }}>
+              <div className="field"><label>Bank or wallet</label><select value={a.bank} onChange={setRow(i, 'bank')}>{BANK_IDS.map((id) => <option key={id} value={id}>{BANKS[id].label}</option>)}</select></div>
+              <div className="field"><label>Account or phone number</label><input value={a.account} onChange={setRow(i, 'account')} inputMode="numeric" required /></div>
+              <div className="field"><label>Account holder name</label><input value={a.holder} onChange={setRow(i, 'holder')} required /></div>
+              <div className="field"><button type="button" className="btn sm danger" onClick={() => setAccts(accts.filter((_, j) => j !== i))}>Remove</button></div>
+            </div>))}
+          <button type="button" className="btn sm ghost" onClick={() => setAccts([...accts, { bank: BANK_IDS.find((id) => !accts.some((a) => a.bank === id)) || 'telebirr', account: '', holder: '' }])}>+ Add account</button>{' '}
+          <button className="btn gold">Save accounts</button>
+        </>}
+        {accErr && <p className="err">{accErr}</p>}{accMsg && <p className="ok">{accMsg}</p>}
+      </form>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h3 style={{ marginBottom: 6 }}>verify.et API keys</h3>
+        <p className="note" style={{ marginTop: 0 }}>Each key has its own checks. The first key in the list is used until its checks run out, then the next one. A key's checks reset 30 days after its first use. Keys are stored encrypted and cannot be shown again.</p>
+        <form className="inline" onSubmit={addKey}>
+          <div className="field"><label>Label</label><input value={nk.label} onChange={(e) => setNk({ ...nk, label: e.target.value })} placeholder="Key 1" /></div>
+          <div className="field"><label>API key</label><input type="password" required value={nk.key} onChange={(e) => setNk({ ...nk, key: e.target.value })} placeholder="Paste your verify.et API key" autoComplete="off" /></div>
+          <button className="btn gold" disabled={busy}>Add key</button>
+        </form>
+        {err && <p className="err">{err}</p>}
+        {pool && <div className="scroll" style={{ marginTop: 14 }}><table className="tbl"><thead><tr><th>#</th><th>Key</th><th>Checks left</th><th>Cycle</th><th>Status</th><th /></tr></thead><tbody>
+          {pool.keys.length === 0 && <tr><td colSpan={6}>No keys yet. Without a key, every online payment needs manual approval.</td></tr>}
+          {pool.keys.map((k, i) => (
+            <tr key={k.id}>
+              <td>{i + 1}</td>
+              <td><b>{k.label}</b><br /><span className="muted">…{k.key_last4}</span></td>
+              <td style={{ minWidth: 150 }}><b>{k.remaining}</b> / {k.quota}<div style={{ height: 6, borderRadius: 3, background: '#E3E8E6', marginTop: 4 }}><div style={{ height: 6, borderRadius: 3, width: `${k.quota ? Math.round((k.remaining / k.quota) * 100) : 0}%`, background: k.remaining > 20 ? '#2E7D5B' : '#B7791F' }} /></div></td>
+              <td>{k.cycle_started_at ? `Resets ${day(k.resets_at)}` : 'Starts on first use'}</td>
+              <td>{!k.active ? <span className="err">Off</span> : k.remaining === 0 ? 'Used up' : 'Active'}{k.last_error && <><br /><span className="err" style={{ fontSize: 13 }}>{k.last_error}</span></>}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <button className="btn sm ghost" onClick={() => act(k, { active: !k.active })}>{k.active ? 'Turn off' : 'Turn on'}</button>{' '}
+                <button className="btn sm ghost" onClick={() => setVal(k)}>Set left</button>{' '}
+                <button className="btn sm ghost" onClick={() => act(k, { resetNow: true })}>Reset now</button>{' '}
+                <button className="btn sm ghost" disabled={i === 0} onClick={() => act(k, { move: 'up' })} title="Use this key earlier">Up</button>{' '}
+                <button className="btn sm ghost" disabled={i === pool.keys.length - 1} onClick={() => act(k, { move: 'down' })} title="Use this key later">Down</button>{' '}
+                <button className="btn sm danger" onClick={() => del(k)}>Delete</button>
+              </td>
+            </tr>))}
+        </tbody></table></div>}
+        {pool && <p className="note">Total checks left: <b>{pool.total_left}</b>. When none are left, guests' payments are not confirmed automatically.</p>}
+      </div>
+    </>
   );
 }
 

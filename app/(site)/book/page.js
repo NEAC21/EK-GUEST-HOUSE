@@ -22,7 +22,7 @@ function Inner() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { const d = await api('/api/bookings', { method: 'POST', body: { typeId, checkIn: inD, checkOut: outD, guests, ...f } }); window.location.href = d.checkoutUrl; }
+    try { const d = await api('/api/bookings', { method: 'POST', body: { typeId, checkIn: inD, checkOut: outD, guests, ...f } }); window.location.href = `/booking/${d.reference}?e=${encodeURIComponent(f.email.trim().toLowerCase())}`; }
     catch (e2) { setErr(e2.message); setBusy(false); }
   };
   if (state === 'loading') return <div className="wrap pad"><p>{t('loading')}</p></div>;

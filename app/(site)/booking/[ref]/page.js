@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { api, fmtDate } from '@/lib/client';
+import { BANKS } from '@/lib/banks';
 
 function Inner() {
   const { ref } = useParams(); const sp = useSearchParams();
@@ -16,7 +17,6 @@ function Inner() {
   };
   useEffect(() => { fetchIt(); }, []);
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
-  useEffect(() => { if (b?.status === 'pending') { const id = setInterval(fetchIt, 5000); return () => clearInterval(id); } }, [b?.status]);
 
   const cancel = async () => {
     const p = b.refund_preview;
@@ -42,11 +42,8 @@ function Inner() {
           <dt>{t('guests')}</dt><dd>{b.guests}</dd>
           <dt>{t('total')}</dt><dd>{Number(b.total).toLocaleString()} ETB</dd>
         </dl>
-        {b.status === 'pending' && left > 0 && <>
-          <p><b>{t('time_left', { t: mm })}</b></p>
-          {b.checkout_url && <a className="btn gold" href={b.checkout_url}>{t('continue_payment')}</a>}
-          <p className="note">{t('verifying')}</p>
-        </>}
+        {b.status === 'pending' && left > 0 && <p><b>{t('time_left', { t: mm })}</b></p>}
+        {['pending', 'expired'].includes(b.status) && <PayPanel b={b} email={email} onDone={fetchIt} late={b.status === 'expired' || left === 0} />}
         {b.qr_code && b.status === 'confirmed' && (
           <div style={{ textAlign: 'center', margin: '18px 0' }}>
             <h3 style={{ fontSize: 18, marginBottom: 10 }}>{t('qr_title')}</h3>
@@ -61,6 +58,49 @@ function Inner() {
         {err && <p className="err">{err}</p>}
         {settings.phone && <p className="note" style={{ marginTop: 18 }}>{settings.phone}</p>}
       </div>
+    </div>
+  );
+}
+function PayPanel({ b, email, onDone, late }) {
+  const { t, settings } = useApp();
+  const accounts = settings.payment_accounts || [];
+  const [bank, setBank] = useState(''), [reference, setReference] = useState(''), [extra, setExtra] = useState('');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [copied, setCopied] = useState('');
+  const def = bank ? BANKS[bank] : null;
+  const amount = Number(b.total).toLocaleString();
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(text); setTimeout(() => setCopied(''), 1500); } catch { /* the number stays visible to copy by hand */ } };
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await api('/api/bookings/pay', { method: 'POST', body: { ref: b.reference, email, bank, reference, extra } }); await onDone(); }
+    catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  if (!accounts.length) return <div className="card" style={{ marginTop: 16 }}><p>{t('pay_no_accounts')}</p>{settings.phone && <p><b>{settings.phone}</b></p>}</div>;
+  return (
+    <div style={{ marginTop: 16 }}>
+      <h3 style={{ marginBottom: 8 }}>{t('pay_title')}</h3>
+      {late && <p className="note">{t('pay_expired_note')}</p>}
+      <p><b>{t('pay_step1', { amount })}</b></p>
+      <div className="scroll"><table className="tbl"><thead><tr><th /><th>{t('pay_account')}</th><th>{t('pay_holder')}</th><th /></tr></thead><tbody>
+        {accounts.map((a) => (
+          <tr key={a.bank}><td><b>{BANKS[a.bank]?.label || a.bank}</b></td><td>{a.account}</td><td>{a.holder}</td>
+            <td><button type="button" className="btn sm ghost" onClick={() => copy(a.account)}>{copied === a.account ? t('copied') : t('copy')}</button></td></tr>))}
+      </tbody></table></div>
+      <p className="note">{t('pay_amount_note', { amount })}</p>
+      <form onSubmit={submit}>
+        <p><b>{t('pay_step2')}</b></p>
+        <div className="field"><label htmlFor="pb">{t('pay_bank')}</label>
+          <select id="pb" required value={bank} onChange={(e) => { setBank(e.target.value); setExtra(''); }}>
+            <option value="">{t('pay_choose')}</option>
+            {accounts.map((a) => <option key={a.bank} value={a.bank}>{BANKS[a.bank]?.label || a.bank}</option>)}
+          </select></div>
+        {def && <>
+          <div className="field"><label htmlFor="pr">{t('pay_reference')}: {def.ref}</label><input id="pr" required minLength={4} value={reference} onChange={(e) => setReference(e.target.value)} autoComplete="off" /></div>
+          {def.extra && <div className="field"><label htmlFor="px">{def.extra.label}</label><input id="px" required value={extra} onChange={(e) => setExtra(e.target.value)} inputMode="numeric" autoComplete="off" /></div>}
+        </>}
+        {err && <p className="err">{err}</p>}
+        <button className="btn gold" disabled={busy || !bank} style={{ width: '100%' }}>{busy ? t('pay_checking') : t('pay_submit')}</button>
+      </form>
     </div>
   );
 }

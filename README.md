@@ -1,6 +1,6 @@
 # EK Guest House – online booking
 
-Next.js 14 + Supabase (database and photo storage) + Chapa payments.
+Next.js 14 + Supabase (database and photo storage) + payment checks by verify.et.
 One app, three parts:
 
 | Part | Address | Who |
@@ -29,19 +29,23 @@ Open http://localhost:3000/staff/login, sign in, then in **Admin**:
 2. Room types → name (3 languages), price, guests, amenities, photos.
 3. Rooms → add each physical room number and choose its type.
 
-## 3. Chapa
-- Put your secret key in `CHAPA_SECRET_KEY`.
-- In the Chapa dashboard (Settings → Webhooks) set the webhook URL to `https://YOUR-SITE/api/chapa/webhook`.
-- The site never trusts the webhook body: it asks Chapa to verify the transaction before confirming a booking.
+## 3. Payments (verify.et)
+Guests pay from their own Telebirr or bank app straight to your account, then type the receipt number. The site asks [verify.et](https://verify.et) whether that receipt is real and was paid to your account.
+1. Sign in at `/staff/login`, open **Admin → Payments**.
+2. **Where guests send their payment:** add each bank or wallet you accept, with the account (or phone) number and holder name. Use a phone number for Telebirr, M-Pesa and CBE Birr.
+3. **verify.et API keys:** paste a key and press *Add key*. You can add several. The first key is used until its 200 checks are used up, then the next. A key's checks reset 30 days after its first use. Keys are stored encrypted and never shown again.
+4. A booking is confirmed only if verify.et says the payment succeeded, the amount is at least the total, it went to one of your accounts, it is newer than the booking, and the receipt was not used before.
+5. If no key has checks left, or verify.et is down, the guest sees "try again later". (A later update sends these to the admin for manual approval.)
+- `JWT_SECRET` is required in production. It also encrypts the saved keys: if you change it, enter the keys again.
 
 ## 4. Deploy
-- Push to GitHub → import in **Vercel**. Connect the **Vercel integration in Supabase** (organization Integrations → Vercel → Add project connection) so `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are added for you. Add the other variables from `.env.example` once by hand (`JWT_SECRET`, Chapa, email). `NEXT_PUBLIC_SITE_URL` is optional: without it the Vercel production address is used.
+- Push to GitHub → import in **Vercel**. Connect the **Vercel integration in Supabase** (organization Integrations → Vercel → Add project connection) so `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are added for you. Add the other variables from `.env.example` once by hand (`JWT_SECRET`, and the email keys if you use email). `NEXT_PUBLIC_SITE_URL` is optional: without it the Vercel production address is used.
 - The backend runs inside the same Vercel app (API routes), so a separate Render server is not needed.
 
 ## How it works
-- Guest picks dates → system finds a free room of that type → booking is held for 10 minutes (admin can change) → Chapa checkout → on payment Chapa verified → confirmed + email.
-- Unpaid holds expire automatically. If a guest pays after the hold ended and the room is gone, the booking is cancelled and a full refund is flagged for the admin.
-- Cancel: 80% refund if at least 48 hours before check-in (admin can change). Refunds are paid by the guest house outside Chapa; the admin marks them paid in **Admin → Bookings**.
+- Guest picks dates → system finds a free room of that type → booking is held for 30 minutes (admin can change) → guest pays from their own app and enters the receipt number → verify.et checks it → confirmed + email.
+- Unpaid holds expire automatically. A guest can still submit a receipt after the hold ended. If the room is gone, the booking is cancelled and a full refund is flagged for the admin.
+- Cancel: 80% refund if at least 48 hours before check-in (admin can change). Refunds are paid by the guest house outside the website; the admin marks them paid in **Admin → Bookings**.
 - Reception payments: cash, Telebirr, bank transfer, POS or pay at check-in, with a receipt number.
 - Emails are sent with Resend (`RESEND_API_KEY`, `EMAIL_FROM`). Without a key, bookings still work and no email is sent.
 

@@ -8,6 +8,9 @@ export const POST = handle(async (req) => {
   if (!supabaseUrl() || !supabaseKey()) {
     fail(500, 'Server setup problem: SUPABASE_URL or SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) is missing in Vercel. Add it, then redeploy.');
   }
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    fail(500, 'Server setup problem: JWT_SECRET is missing in Vercel. Add a long random value, then redeploy.');
+  }
   const { data: s, error } = await db().from('staff').select('*').eq('email', String(email || '').toLowerCase().trim()).eq('active', true).maybeSingle();
   if (error) {
     console.error('login db error', error);
