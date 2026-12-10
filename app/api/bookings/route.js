@@ -3,6 +3,7 @@ import { db } from '@/lib/supabase';
 import { getSettings } from '@/lib/settings';
 import { validateRange, expireHolds } from '@/lib/booking';
 import { initPayment } from '@/lib/chapa';
+import { siteUrl } from '@/lib/env';
 export const POST = handle(async (req) => {
   const b = await req.json().catch(() => ({}));
   const s = await getSettings();
@@ -26,7 +27,7 @@ export const POST = handle(async (req) => {
     if (error.message.includes('NO_AVAILABILITY')) fail(409, 'Sorry, this room type was just booked. Please choose other dates.');
     console.error(error); fail(500, 'Could not create the booking.');
   }
-  const site = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+  const site = siteUrl() || new URL(req.url).origin;
   try {
     const url = await initPayment({
       amount: bk.total, email, name, phone, txRef: bk.reference,

@@ -12,8 +12,10 @@ One app, three parts:
 
 ## 1. Supabase
 1. Create a project at supabase.com.
-2. SQL Editor → New query → paste `supabase/schema.sql` → Run. This creates the tables, the double-booking protection and the public `rooms` photo bucket.
-3. Project settings → API: copy the project URL and the **service_role** key.
+2. The database lives in `supabase/migrations/`. Once the Supabase **GitHub integration** is connected (Project settings → Integrations → GitHub, with *Deploy to production* on and your default branch as the production branch), every migration pushed to that branch is applied automatically. The first one creates the tables, the double-booking protection and the public `rooms` photo bucket.
+   - Not connected yet? Open SQL Editor → New query, paste each file from `supabase/migrations/` in order, and Run.
+   - Database changes are always **new** files named `<YYYYMMDDHHMMSS>_<name>.sql`. Never edit a migration that was already pushed.
+3. Project settings → API: copy the project URL and the **secret** key (older projects: the **service_role** key) for local use.
 
 ## 2. Run locally
 ```bash
@@ -33,7 +35,7 @@ Open http://localhost:3000/staff/login, sign in, then in **Admin**:
 - The site never trusts the webhook body: it asks Chapa to verify the transaction before confirming a booking.
 
 ## 4. Deploy
-- Push to GitHub → import in **Vercel** → add every variable from `.env.example` (set `NEXT_PUBLIC_SITE_URL` to your real address).
+- Push to GitHub → import in **Vercel**. Connect the **Vercel integration in Supabase** (organization Integrations → Vercel → Add project connection) so `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are added for you. Add the other variables from `.env.example` once by hand (`JWT_SECRET`, Chapa, email). `NEXT_PUBLIC_SITE_URL` is optional: without it the Vercel production address is used.
 - The backend runs inside the same Vercel app (API routes), so a separate Render server is not needed.
 
 ## How it works
