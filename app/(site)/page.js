@@ -5,6 +5,15 @@ import { useApp } from '@/components/AppProvider';
 import { api, todayStr, addDays } from '@/lib/client';
 import { parseMap } from '@/lib/map';
 
+const ICONS = {
+  pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zm0-8.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+};
+function Icon({ d }) {
+  return <svg className="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
 function Gallery({ photos, alt, empty }) {
   const [i, setI] = useState(0);
   if (!photos?.length) return <div className="ph" title={empty}>{(alt || '?')[0]}</div>;
@@ -37,6 +46,7 @@ export default function Home() {
     document.getElementById('rooms')?.scrollIntoView({ behavior: 'smooth' });
   };
   const onIn = (v) => { setIn(v); if (!outD || outD <= v) setOut(addDays(v, 1)); };
+  const amenities = [...new Set((types || []).flatMap((r) => r.amenities || []))].slice(0, 12);
   const bg = settings.hero_image ? { backgroundImage: `url(${settings.hero_image})` } : undefined;
 
   return (
@@ -45,6 +55,11 @@ export default function Home() {
         <div className="wrap">
           <h1>{settings.name}</h1>
           <p>{settings.tagline}</p>
+          {(settings.address || settings.check_in_time) && (
+            <div className="hero-meta">
+              {settings.address && <span className="chip glass-chip"><Icon d={ICONS.pin} />{settings.address}</span>}
+              {settings.check_in_time && <span className="chip glass-chip"><Icon d={ICONS.clock} />{t('check_in')} {settings.check_in_time}</span>}
+            </div>)}
           <form className="dock" onSubmit={search}>
             <div><label htmlFor="ci">{t('check_in')}</label><input id="ci" type="date" min={today} value={inD} onChange={(e) => onIn(e.target.value)} /></div>
             <div><label htmlFor="co">{t('check_out')}</label><input id="co" type="date" min={inD ? addDays(inD, 1) : today} value={outD} onChange={(e) => setOut(e.target.value)} /></div>
@@ -59,7 +74,8 @@ export default function Home() {
         {err && <p className="err">{err}</p>}
         <section id="rooms" className="sec" style={{ paddingTop: 24 }}>
           <h2>{t('rooms_title')}</h2>
-          {!types && <p className="muted">{t('loading')}</p>}
+          {!types && <div className="rooms">{[0, 1].map((k) => <div className="skeleton" key={k} style={{ height: 320, borderRadius: 26 }} />)}</div>}
+          {amenities.length > 0 && <div className="amenity-strip"><b>{t('amenities_title')}</b>{amenities.map((a) => <span className="chip" key={a}>{a}</span>)}</div>}
           {types && searched && !types.some((x) => x.available > 0) && <p>{t('no_rooms')}</p>}
           <div className="rooms">
             {(types || []).map((r) => {
@@ -93,11 +109,11 @@ export default function Home() {
         <section id="contact" className="sec">
           <h2>{t('contact_title')}</h2>
           <div className="contact">
-            <div className="card">
-              {settings.address && <p style={{ marginTop: 0 }}>{settings.address}</p>}
-              {settings.phone && <p><a className="btn gold" href={`tel:${settings.phone}`}>{t('call_us')}: {settings.phone}</a></p>}
-              {settings.email && <p><a href={`mailto:${settings.email}`}>{settings.email}</a></p>}
-              <p className="note">{settings.check_in_time} / {settings.check_out_time}</p>
+            <div className="card contact-list">
+              {settings.address && <p><Icon d={ICONS.pin} />{settings.address}</p>}
+              {settings.email && <p><Icon d={ICONS.mail} /><a href={`mailto:${settings.email}`}>{settings.email}</a></p>}
+              {(settings.check_in_time || settings.check_out_time) && <p><Icon d={ICONS.clock} />{settings.check_in_time} / {settings.check_out_time}</p>}
+              {settings.phone && <p style={{ marginTop: 18 }}><a className="btn gold" href={`tel:${settings.phone}`}>{t('call_us')}: {settings.phone}</a></p>}
             </div>
             {map && (
               <div>

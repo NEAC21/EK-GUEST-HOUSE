@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useApp } from '@/components/AppProvider';
 import { api, fmtDate } from '@/lib/client';
+import Steps from '@/components/Steps';
 
 function Inner() {
   const sp = useSearchParams();
@@ -25,11 +26,12 @@ function Inner() {
     try { const d = await api('/api/bookings', { method: 'POST', body: { typeId, checkIn: inD, checkOut: outD, guests, ...f } }); window.location.href = `/booking/${d.reference}?e=${encodeURIComponent(f.email.trim().toLowerCase())}`; }
     catch (e2) { setErr(e2.message); setBusy(false); }
   };
-  if (state === 'loading') return <div className="wrap pad"><p>{t('loading')}</p></div>;
+  if (state === 'loading') return <div className="wrap" style={{ paddingTop: 40 }}><div className="skeleton" style={{ height: 40, width: 260, marginBottom: 24 }} /><div className="two"><div className="skeleton" style={{ height: 340 }} /><div className="skeleton" style={{ height: 340 }} /></div></div>;
   if (state === 'none') return <div className="wrap pad"><p>{err || t('no_rooms')}</p><Link className="btn" href="/">{t('change_dates')}</Link></div>;
   return (
     <div className="wrap" style={{ paddingTop: 40 }}>
-      <h2 style={{ fontSize: 36, marginBottom: 24 }}>{t('checkout_title')}</h2>
+      <h2 style={{ fontSize: 36, marginBottom: 18 }}>{t('checkout_title')}</h2>
+      <Steps current={1} />
       <div className="two">
         <form className="card" onSubmit={submit}>
           <h3 style={{ marginBottom: 16 }}>{t('your_details')}</h3>
@@ -41,15 +43,15 @@ function Inner() {
           <p className="note">{t('payment_note')}</p>
           <p className="note">{t('hold_note', { m: settings.hold_minutes })}</p>
         </form>
-        <aside className="card">
-          {type.photos?.[0] && <img src={type.photos[0]} alt={tr(type.name)} style={{ borderRadius: 12, marginBottom: 14, width: '100%', height: 180, objectFit: 'cover' }} />}
+        <aside className="card sticky">
+          {type.photos?.[0] && <img src={type.photos[0]} alt={tr(type.name)} className="sumphoto" />}
           <h3>{tr(type.name)}</h3>
           <dl className="sum" style={{ marginTop: 14 }}>
             <dt>{t('check_in')}</dt><dd>{fmtDate(inD)} · {settings.check_in_time}</dd>
             <dt>{t('check_out')}</dt><dd>{fmtDate(outD)} · {settings.check_out_time}</dd>
             <dt>{t('guests')}</dt><dd>{guests}</dd>
             <dt>{Number(type.price_per_night).toLocaleString()} ETB × {nights} {nights === 1 ? t('night') : t('nights')}</dt>
-            <dd style={{ fontSize: 22 }}>{t('total')}: {total.toLocaleString()} ETB</dd>
+            <dd className="total">{t('total')}: {total.toLocaleString()} ETB</dd>
           </dl>
           <p className="note">{t('policy', { h: settings.refund_hours, p: settings.refund_percent })}</p>
         </aside>

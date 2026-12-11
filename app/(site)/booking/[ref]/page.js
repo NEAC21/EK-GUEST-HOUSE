@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { api, fmtDate, compressImage } from '@/lib/client';
 import { BANKS } from '@/lib/banks';
+import Steps from '@/components/Steps';
 
 function Inner() {
   const { ref } = useParams(); const sp = useSearchParams();
@@ -27,29 +28,36 @@ function Inner() {
   };
   if (!email) return <div className="wrap pad"><p>{t('not_found')}</p></div>;
   if (err && !b) return <div className="wrap pad"><p className="err">{err}</p></div>;
-  if (!b) return <div className="wrap pad"><p>{t('verifying')}</p></div>;
+  if (!b) return <div className="wrap" style={{ paddingTop: 40, maxWidth: 640 }}><div className="skeleton" style={{ height: 420 }} aria-label={t('verifying')} /></div>;
   const left = Math.max(0, b.hold_seconds_left - Math.floor((now - b._at) / 1000));
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const holdTotal = (Number(settings.hold_minutes) || 30) * 60, pct = Math.min(100, Math.round((left / holdTotal) * 100));
+  const step = ['confirmed', 'checked_in', 'checked_out'].includes(b.status) ? 3 : ['pending', 'payment_review', 'expired'].includes(b.status) ? 2 : 0;
   return (
     <div className="wrap" style={{ paddingTop: 40, maxWidth: 640 }}>
+      {step > 0 && <Steps current={step} />}
       <div className="card">
         <span className={'status ' + b.status}>{t('status_' + b.status)}</span>
         <h2 style={{ margin: '14px 0 4px' }}>{tr(b.room_type_name)}</h2>
         <p className="muted" style={{ marginTop: 0 }}>{t('reference')}: <b>{b.reference}</b></p>
-        <dl className="sum">
-          <dt>{t('check_in')}</dt><dd>{fmtDate(b.check_in)} · {settings.check_in_time}</dd>
-          <dt>{t('check_out')}</dt><dd>{fmtDate(b.check_out)} · {settings.check_out_time}</dd>
-          <dt>{t('guests')}</dt><dd>{b.guests}</dd>
-          <dt>{t('total')}</dt><dd>{Number(b.total).toLocaleString()} ETB</dd>
+        <dl className="sum sumgrid">
+          <div><dt>{t('check_in')}</dt><dd>{fmtDate(b.check_in)} · {settings.check_in_time}</dd></div>
+          <div><dt>{t('check_out')}</dt><dd>{fmtDate(b.check_out)} · {settings.check_out_time}</dd></div>
+          <div><dt>{t('guests')}</dt><dd>{b.guests}</dd></div>
+          <div><dt>{t('total')}</dt><dd className="total">{Number(b.total).toLocaleString()} ETB</dd></div>
         </dl>
-        {b.status === 'pending' && left > 0 && <p><b>{t('time_left', { t: mm })}</b></p>}
+        {b.status === 'pending' && left > 0 && (
+          <div style={{ margin: '4px 0 8px' }}>
+            <p style={{ margin: '0 0 6px' }}><b>{t('time_left', { t: mm })}</b></p>
+            <div className={'meter' + (pct < 20 ? ' low' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: pct + '%' }} /></div>
+          </div>)}
         {b.review && !['confirmed', 'cancelled'].includes(b.status)
           ? <div className="card" style={{ marginTop: 16 }}><p>{t('review_wait')}</p></div>
           : ['pending', 'expired'].includes(b.status) && <PayPanel b={b} email={email} onDone={fetchIt} late={b.status === 'expired' || left === 0} />}
         {b.qr_code && b.status === 'confirmed' && (
-          <div style={{ textAlign: 'center', margin: '18px 0' }}>
-            <h3 style={{ fontSize: 18, marginBottom: 10 }}>{t('qr_title')}</h3>
-            <img src={`/api/qr?code=${encodeURIComponent(b.qr_code)}`} alt={b.qr_code} width="220" height="220" style={{ margin: '0 auto', background: '#fff', padding: 8, borderRadius: 12 }} />
+          <div className="qr-card">
+            <h3 style={{ fontSize: 18, marginBottom: 12 }}>{t('qr_title')}</h3>
+            <img src={`/api/qr?code=${encodeURIComponent(b.qr_code)}`} alt={b.qr_code} width="220" height="220" className="qr-img" />
             <p className="note" style={{ margin: '8px 0' }}>{b.qr_code}<br />{t('qr_help')}</p>
             <a className="btn ghost sm" download={`checkin-${b.reference}.png`} href={`/api/qr?code=${encodeURIComponent(b.qr_code)}`}>{t('qr_save')}</a>
           </div>)}
@@ -94,11 +102,17 @@ function PayPanel({ b, email, onDone, late }) {
       <h3 style={{ marginBottom: 8 }}>{t('pay_title')}</h3>
       {late && <p className="note">{t('pay_expired_note')}</p>}
       <p><b>{t('pay_step1', { amount })}</b></p>
-      <div className="scroll"><table className="tbl"><thead><tr><th /><th>{t('pay_account')}</th><th>{t('pay_holder')}</th><th /></tr></thead><tbody>
-        {accounts.map((a) => (
-          <tr key={a.bank}><td><b>{BANKS[a.bank]?.label || a.bank}</b></td><td>{a.account}</td><td>{a.holder}</td>
-            <td><button type="button" className="btn sm ghost" onClick={() => copy(a.account)}>{copied === a.account ? t('copied') : t('copy')}</button></td></tr>))}
-      </tbody></table></div>
+      <div className="accts">
+        {accounts.map((a) => {
+          const label = BANKS[a.bank]?.label || a.bank;
+          return (
+            <div className="acct" key={a.bank}>
+              <span className="acct-badge" aria-hidden="true">{label[0]}</span>
+              <div className="acct-main"><b>{label}</b><span className="acct-num">{a.account}</span><span className="muted">{t('pay_holder')}: {a.holder}</span></div>
+              <button type="button" className="btn sm ghost" onClick={() => copy(a.account)} aria-label={`${t('copy')} ${label}`}>{copied === a.account ? t('copied') : t('copy')}</button>
+            </div>);
+        })}
+      </div>
       <p className="note">{t('pay_amount_note', { amount })}</p>
       <form onSubmit={submit}>
         <p><b>{t('pay_step2')}</b></p>

@@ -193,3 +193,52 @@ textarea{min-height:90px;resize:vertical}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ==========================================================================
+   Guest pages (Task C)
+   ========================================================================== */
+.skeleton{border-radius:var(--radius);background:linear-gradient(100deg,rgba(255,255,255,.05) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.05) 70%) 0 0/200% 100%,var(--glass);border:1px solid var(--line);animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.ico{flex:none;color:var(--accent-2)}
+.glass-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:14px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(var(--blur-s));backdrop-filter:blur(var(--blur-s))}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin:-14px 0 30px}
+.amenity-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 26px}
+.amenity-strip b{margin-right:6px;color:var(--muted);font-weight:500}
+.contact-list p{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+
+/* progress steps */
+.steps{list-style:none;margin:0 0 22px;padding:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.steps li+li::before{content:"";width:28px;height:2px;border-radius:2px;background:var(--line);margin-right:2px}
+.steps .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--glass);border:1px solid var(--glass-edge)}
+.steps li.now{color:var(--ink);font-weight:600}
+.steps li.now .dot{background:linear-gradient(135deg,var(--accent-fg),var(--accent-2));color:var(--on-accent);border-color:transparent;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.22)}
+.steps li.done .dot{background:rgba(111,221,170,.18);border-color:rgba(111,221,170,.5);color:var(--ok)}
+.steps li.done+li::before,.steps li.now::before{background:var(--accent-fg)}
+@media(max-width:520px){.steps .lbl{display:none}.steps li.now .lbl{display:inline}}
+
+/* checkout summary */
+.sticky{position:sticky;top:84px}
+.sumphoto{border-radius:14px;margin-bottom:14px;width:100%;height:180px;object-fit:cover;border:1px solid var(--glass-edge)}
+.sum .total,.total{font-size:22px;font-family:'Fraunces',serif;color:var(--accent-2)}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:16px 0}
+.sumgrid>div{min-width:0}
+@media(max-width:520px){.sumgrid{grid-template-columns:1fr}}
+
+/* hold countdown */
+.meter{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-fg),var(--accent-2));transition:width 1s linear}
+.meter.low i{background:linear-gradient(90deg,#E0A23A,var(--warn))}
+
+/* payment accounts */
+.accts{display:grid;gap:10px;margin:10px 0}
+.acct{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--rim)}
+.acct-badge{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-family:'Fraunces',serif;font-size:20px;background:linear-gradient(135deg,var(--accent-fg),var(--accent-2));color:var(--on-accent)}
+.acct-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.acct-num{font-size:19px;letter-spacing:.04em;font-variant-numeric:tabular-nums;word-break:break-all}
+.acct-main .muted{font-size:13px}
+
+/* QR */
+.qr-card{text-align:center;margin:20px 0;padding:22px 16px;border-radius:22px;background:radial-gradient(90% 70% at 50% 0%,rgba(var(--accent-rgb),.22),transparent 70%),var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--rim)}
+.qr-img{margin:0 auto;background:#fff;padding:10px;border-radius:16px;box-shadow:0 10px 40px rgba(var(--accent-rgb),.35),0 0 0 6px rgba(255,255,255,.08)}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}.meter i{transition:none}}
