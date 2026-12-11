@@ -85,7 +85,7 @@ textarea{min-height:90px;resize:vertical}
 .status{display:inline-block;border-radius:999px;padding:4px 14px;font-weight:600;font-size:14px;background:#EEF2F0}
 .status.confirmed,.status.checked_in{background:#DDF1E7;color:var(--ok)}
 .status.cancelled,.status.expired{background:#F5E2DF;color:var(--danger)}
-.status.pending{background:#F7EBD2;color:var(--warn)}
+.status.pending,.status.payment_review{background:#F7EBD2;color:var(--warn)}
 .note{font-size:14px;color:var(--muted)}
 
 /* staff */
@@ -112,7 +112,7 @@ textarea{min-height:90px;resize:vertical}
 .cal td.rn{min-width:110px;text-align:left;padding:0 8px;font-weight:600;background:#fff;position:sticky;left:0}
 .cal td.b{cursor:pointer;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60px}
 .cal td.confirmed{background:var(--ok)}.cal td.checked_in{background:var(--brand)}
-.cal td.pending{background:var(--warn)}.cal td.blocked{background:#777}
+.cal td.pending,.cal td.payment_review{background:var(--warn)}.cal td.blocked{background:#777}
 .modal{position:fixed;inset:0;background:rgba(10,30,27,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .modal .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}
 .pillrow{display:flex;gap:8px;flex-wrap:wrap}

@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
-import { api, fmtDate } from '@/lib/client';
+import { api, fmtDate, compressImage } from '@/lib/client';
 import { BANKS } from '@/lib/banks';
 
 function Inner() {
@@ -43,7 +43,9 @@ function Inner() {
           <dt>{t('total')}</dt><dd>{Number(b.total).toLocaleString()} ETB</dd>
         </dl>
         {b.status === 'pending' && left > 0 && <p><b>{t('time_left', { t: mm })}</b></p>}
-        {['pending', 'expired'].includes(b.status) && <PayPanel b={b} email={email} onDone={fetchIt} late={b.status === 'expired' || left === 0} />}
+        {b.review && !['confirmed', 'cancelled'].includes(b.status)
+          ? <div className="card" style={{ marginTop: 16 }}><p>{t('review_wait')}</p></div>
+          : ['pending', 'expired'].includes(b.status) && <PayPanel b={b} email={email} onDone={fetchIt} late={b.status === 'expired' || left === 0} />}
         {b.qr_code && b.status === 'confirmed' && (
           <div style={{ textAlign: 'center', margin: '18px 0' }}>
             <h3 style={{ fontSize: 18, marginBottom: 10 }}>{t('qr_title')}</h3>
@@ -66,14 +68,25 @@ function PayPanel({ b, email, onDone, late }) {
   const accounts = settings.payment_accounts || [];
   const [bank, setBank] = useState(''), [reference, setReference] = useState(''), [extra, setExtra] = useState('');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [copied, setCopied] = useState('');
+  const [showReview, setShowReview] = useState(false), [note, setNote] = useState(''), [photo, setPhoto] = useState(null), [sending, setSending] = useState(false);
   const def = bank ? BANKS[bank] : null;
   const amount = Number(b.total).toLocaleString();
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(text); setTimeout(() => setCopied(''), 1500); } catch { /* the number stays visible to copy by hand */ } };
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
     try { await api('/api/bookings/pay', { method: 'POST', body: { ref: b.reference, email, bank, reference, extra } }); await onDone(); }
-    catch (x) { setErr(x.message); }
+    catch (x) { setErr(x.message); setShowReview(true); }
     setBusy(false);
+  };
+  const sendReview = async () => {
+    setSending(true); setErr('');
+    try {
+      const fd = new FormData();
+      fd.set('ref', b.reference); fd.set('email', email); fd.set('bank', bank); fd.set('reference', reference); fd.set('extra', extra); fd.set('note', note);
+      if (photo) fd.set('photo', await compressImage(photo), 'receipt.jpg');
+      await api('/api/bookings/review', { method: 'POST', body: fd }); await onDone();
+    } catch (x) { setErr(x.message); }
+    setSending(false);
   };
   if (!accounts.length) return <div className="card" style={{ marginTop: 16 }}><p>{t('pay_no_accounts')}</p>{settings.phone && <p><b>{settings.phone}</b></p>}</div>;
   return (
@@ -101,6 +114,14 @@ function PayPanel({ b, email, onDone, late }) {
         {err && <p className="err">{err}</p>}
         <button className="btn gold" disabled={busy || !bank} style={{ width: '100%' }}>{busy ? t('pay_checking') : t('pay_submit')}</button>
       </form>
+      {showReview && bank && reference.trim().length >= 4 && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <p>{t('review_help')}</p>
+          <div className="field"><label htmlFor="rn">{t('review_note')}</label><textarea id="rn" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <div className="field"><label htmlFor="rp">{t('review_photo')}</label><input id="rp" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] || null)} /></div>
+          <button type="button" className="btn ghost" disabled={sending} onClick={sendReview} style={{ width: '100%' }}>{sending ? t('review_sending') : t('review_send')}</button>
+        </div>
+      )}
     </div>
   );
 }

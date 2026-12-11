@@ -4,6 +4,8 @@ The Amharic and Afaan Oromo text below was written by an AI and has not been che
 
 Keys: `pay_now`, `payment_note`, `pay_title`, `pay_step1`, `pay_account`, `pay_holder`, `copy`, `copied`, `pay_step2`, `pay_bank`, `pay_choose`, `pay_reference`, `pay_submit`, `pay_checking`, `pay_no_accounts`, `pay_expired_note`, `pay_amount_note` (in `lib/i18n.js`, `am` and `om` blocks).
 
+Also (Task A2): `status_payment_review`, `review_wait`, `review_help`, `review_note`, `review_photo`, `review_send`, `review_sending`.
+
 Points to check:
 - "receipt number" / "transaction number": the exact word people use for a Telebirr or bank receipt.
 - "wallet" in Afaan Oromo (`Wallet` is used as a loan word).

@@ -4,7 +4,7 @@ import { requireStaff } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { BANKS } from '@/lib/banks';
 const TEXT = ['name', 'tagline', 'phone', 'email', 'address', 'map_url', 'hero_image'];
-const NUM = ['hold_minutes', 'refund_percent', 'refund_hours'];
+const NUM = ['hold_minutes', 'review_hold_hours', 'refund_percent', 'refund_hours'];
 export const PUT = handle(async (req) => {
   await requireStaff(['admin']);
   const b = await req.json().catch(() => ({}));
@@ -28,6 +28,7 @@ export const PUT = handle(async (req) => {
     });
   }
   if (!(next.hold_minutes >= 1 && next.hold_minutes <= 120)) fail(400, 'Hold time must be between 1 and 120 minutes.');
+  if (!(next.review_hold_hours >= 1 && next.review_hold_hours <= 72)) fail(400, 'Review hold time must be between 1 and 72 hours.');
   if (!(next.refund_percent >= 0 && next.refund_percent <= 100)) fail(400, 'Refund percent must be between 0 and 100.');
   if (!(next.refund_hours >= 0)) fail(400, 'Refund hours must be 0 or more.');
   const { error } = await db().from('settings').upsert({ id: 1, data: next });

@@ -9,17 +9,22 @@ export default function Admin() { return <StaffShell roles={['admin']}>{() => <T
 
 function Tabs() {
   const [tab, setTab] = useState('bookings');
-  const T = [['bookings', 'Bookings'], ['types', 'Room types'], ['rooms', 'Rooms'], ['payments', 'Payments'], ['settings', 'Settings'], ['staff', 'Staff']];
-  const [credits, setCredits] = useState(null);
+  const T = [['bookings', 'Bookings'], ['types', 'Room types'], ['rooms', 'Rooms'], ['reviews', 'Payments to check'], ['payments', 'Payments'], ['settings', 'Settings'], ['staff', 'Staff']];
+  const [credits, setCredits] = useState(null), [openReviews, setOpenReviews] = useState(0);
+  useEffect(() => {
+    const load = () => api('/api/admin/reviews').then((d) => setOpenReviews(d.open.length)).catch(() => {});
+    load(); const id = setInterval(load, 60000); return () => clearInterval(id);
+  }, []);
   const refreshCredits = useCallback(() => api('/api/admin/verify-keys').then((d) => setCredits(d)).catch(() => {}), []);
   useEffect(() => { refreshCredits(); }, [refreshCredits]);
   const low = credits && credits.total_left <= 20;
   return (
     <>
-      <div className="tabs">{T.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+      <div className="tabs">{T.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{k === 'reviews' && openReviews > 0 && <b style={{ marginLeft: 6, background: '#B7791F', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 12 }}>{openReviews}</b>}</button>)}
         {credits && <span className="muted" style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 14 }} title="verify.et checks left across all active keys">Checks left: <b>{credits.total_left}</b> ({credits.usable_keys} {credits.usable_keys === 1 ? 'key' : 'keys'})</span>}</div>
       {low && <p className="err" style={{ margin: '10px 0' }}>{credits.total_left === 0 ? 'No verify.et checks are left, so online payments cannot be confirmed automatically.' : `Only ${credits.total_left} verify.et checks are left.`} Open Payments to add a key.</p>}
       {tab === 'bookings' && <Bookings />}{tab === 'types' && <Types />}{tab === 'rooms' && <Rooms />}
+      {tab === 'reviews' && <Reviews onCount={setOpenReviews} onCredits={setCredits} />}
       {tab === 'payments' && <Payments onChange={setCredits} />}
       {tab === 'settings' && <Settings />}{tab === 'staff' && <Staff />}
     </>
@@ -49,7 +54,7 @@ function Bookings() {
       </div>
       <h2>All bookings</h2>
       <div className="inline" style={{ marginBottom: 12 }}>
-        <div className="field"><label>Status</label><select value={fl.status} onChange={set('status')}><option value="">All</option>{['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'expired', 'blocked'].map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div className="field"><label>Status</label><select value={fl.status} onChange={set('status')}><option value="">All</option>{['pending', 'payment_review', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'expired', 'blocked'].map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="field"><label>Search</label><input value={fl.q} onChange={set('q')} placeholder="Name, phone, reference" /></div>
         <div className="field"><label>Check-in from</label><input type="date" value={fl.from} onChange={set('from')} /></div>
         <div className="field"><label>to</label><input type="date" value={fl.to} onChange={set('to')} /></div>
@@ -63,7 +68,7 @@ function Bookings() {
             <td>{(b.payment_method || '').replace('_', ' ')}{b.refund_status !== 'none' && <><br /><b style={{ color: 'var(--danger)' }}>Refund {b.refund_status}: {money(b.refund_amount)}</b></>}</td>
             <td style={{ whiteSpace: 'nowrap' }}>
               {b.refund_status === 'due' && <button className="btn sm gold" onClick={() => act(b, 'refund_paid')}>Mark refund paid</button>}{' '}
-              {['confirmed', 'pending', 'blocked'].includes(b.status) && <button className="btn sm danger" onClick={() => act(b, 'cancel')}>Cancel</button>}
+              {['confirmed', 'pending', 'payment_review', 'blocked'].includes(b.status) && <button className="btn sm danger" onClick={() => act(b, 'cancel')}>Cancel</button>}
             </td></tr>))}
       </tbody></table></div>
       {rows.length === 0 && <p className="muted">No bookings yet.</p>}
@@ -190,13 +195,70 @@ function Settings() {
       <h3 style={{ margin: '18px 0 14px' }}>Stay and payment rules</h3>
       <div className="grid2">
         <SField s={s} set={set} k="check_in_time" label="Check-in time" type="time" /><SField s={s} set={set} k="check_out_time" label="Check-out time" type="time" />
-        <SField s={s} set={set} k="hold_minutes" label="Minutes to hold an unpaid room" type="number" min="1" max="60" />
+        <SField s={s} set={set} k="hold_minutes" label="Minutes to hold an unpaid room" type="number" min="1" max="120" />
+        <SField s={s} set={set} k="review_hold_hours" label="Hours to hold a room while you check a payment by hand" type="number" min="1" max="72" />
         <SField s={s} set={set} k="refund_percent" label="Refund percent" type="number" min="0" max="100" />
         <SField s={s} set={set} k="refund_hours" label="Refund only if cancelled this many hours before check-in" type="number" min="0" />
       </div>
       {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
       <button className="btn gold">Save settings</button>
     </form>
+  );
+}
+
+const WHY = { verify_unavailable: 'verify.et could not check it automatically', guest_request: 'The guest asked for a manual check' };
+function Reviews({ onCount, onCredits }) {
+  const [d, setD] = useState(null), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
+  const apply = (x) => { setD(x); onCount?.(x.open.length); };
+  useEffect(() => { api('/api/admin/reviews').then(apply).catch((e) => setErr(e.message)); }, []);
+  const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const run = async (r, body, okText) => {
+    setErr(''); setMsg(''); setBusy(r.id);
+    try {
+      const x = await api(`/api/admin/reviews/${r.id}`, { method: 'POST', body });
+      apply(x.reviews);
+      if (x.result === 'failed') setErr(`${r.bookings.reference}: ${x.message}`);
+      else setMsg(x.room_gone ? `${r.bookings.reference}: the room was taken meanwhile, so the booking was cancelled and a full refund is due.` : okText);
+      api('/api/admin/verify-keys').then((c) => onCredits?.(c)).catch(() => {});
+    } catch (e) { setErr(e.message); }
+    setBusy('');
+  };
+  const approve = (r) => { if (window.confirm(`Approve ${r.bookings.reference}?\n\nOnly do this after you saw at least ${money(r.bookings.total)} arrive in your account.\nThe booking will be confirmed and the guest emailed.`)) run(r, { action: 'approve' }, `${r.bookings.reference} approved and confirmed.`); };
+  const reject = (r, cancel) => {
+    const reason = window.prompt(`Why is this payment rejected? The guest will see this.\n${cancel ? '(The booking will be cancelled.)' : '(The guest gets a short time to try again.)'}`);
+    if (reason && reason.trim()) run(r, { action: 'reject', reason, cancel }, `${r.bookings.reference} rejected${cancel ? ' and cancelled' : ''}.`);
+  };
+  if (!d) return <p>{err || 'Loading…'}</p>;
+  return (
+    <>
+      {err && <p className="err">{err}</p>}{msg && <p className="ok">{msg}</p>}
+      {d.open.length === 0 && <div className="card"><p style={{ margin: 0 }}>Nothing to check. When verify.et cannot confirm a payment, or a guest asks for a manual check, it shows up here and you get an email.</p></div>}
+      {d.open.map((r) => (
+        <div className="card" key={r.id} style={{ marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <h3 style={{ margin: 0 }}>{r.bookings.reference} · {r.bookings.guest_name}</h3>
+            <span className="muted">Sent {when(r.created_at)} · booking {r.bookings.status}</span>
+          </div>
+          <p style={{ margin: '8px 0' }}>{r.bookings.room_types?.name?.en} · {fmtDate(r.bookings.check_in)} → {fmtDate(r.bookings.check_out)}<br />
+            {r.bookings.guest_phone} {r.bookings.guest_email}</p>
+          <p style={{ margin: '8px 0' }}>Expect at least <b>{money(r.bookings.total)}</b> from <b>{BANKS[r.bank]?.label || r.bank}</b>.<br />
+            Receipt number the guest gave: <b>{r.reference}</b>{r.extra ? <> · {r.extra}</> : null}</p>
+          <p style={{ margin: '8px 0' }}><b>Why it is here:</b> {WHY[r.reason] || r.reason}{r.verify_reason ? <>. {r.verify_reason}</> : null}</p>
+          {r.note && <p style={{ margin: '8px 0' }}><b>Guest message:</b> {r.note}</p>}
+          {r.photo_url && <p style={{ margin: '8px 0' }}><a href={r.photo_url} target="_blank" rel="noreferrer"><img src={r.photo_url} alt="Receipt" style={{ maxWidth: 220, maxHeight: 220, borderRadius: 10, border: '1px solid #ddd' }} /></a><br /><span className="muted">Tap to open. The link works for 15 minutes.</span></p>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            <button className="btn sm ghost" disabled={busy === r.id} onClick={() => run(r, { action: 'recheck' }, `${r.bookings.reference} confirmed by verify.et.`)}>{busy === r.id ? 'Working…' : 'Re-check with verify.et (uses 1 check)'}</button>
+            <button className="btn sm gold" disabled={busy === r.id} onClick={() => approve(r)}>Approve</button>
+            <button className="btn sm ghost" disabled={busy === r.id} onClick={() => reject(r, false)}>Reject, let guest retry</button>
+            <button className="btn sm danger" disabled={busy === r.id} onClick={() => reject(r, true)}>Reject and cancel booking</button>
+          </div>
+        </div>))}
+      {d.recent.length > 0 && <div className="card" style={{ marginTop: 18 }}>
+        <h3 style={{ marginTop: 0 }}>Recent decisions</h3>
+        <div className="scroll"><table className="tbl"><thead><tr><th>Booking</th><th>Bank</th><th>Receipt</th><th>Result</th><th>By</th><th>When</th><th>Note</th></tr></thead><tbody>
+          {d.recent.map((r) => <tr key={r.id}><td>{r.bookings?.reference}</td><td>{BANKS[r.bank]?.label || r.bank}</td><td>{r.reference}</td><td>{r.state}</td><td>{r.decided_by_name || ''}</td><td>{r.decided_at ? when(r.decided_at) : ''}</td><td>{r.decision_note || ''}</td></tr>)}
+        </tbody></table></div></div>}
+    </>
   );
 }
 

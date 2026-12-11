@@ -35,7 +35,8 @@ Guests pay from their own Telebirr or bank app straight to your account, then ty
 2. **Where guests send their payment:** add each bank or wallet you accept, with the account (or phone) number and holder name. Use a phone number for Telebirr, M-Pesa and CBE Birr.
 3. **verify.et API keys:** paste a key and press *Add key*. You can add several. The first key is used until its 200 checks are used up, then the next. A key's checks reset 30 days after its first use. Keys are stored encrypted and never shown again.
 4. A booking is confirmed only if verify.et says the payment succeeded, the amount is at least the total, it went to one of your accounts, it is newer than the booking, and the receipt was not used before.
-5. If no key has checks left, or verify.et is down, the guest sees "try again later". (A later update sends these to the admin for manual approval.)
+5. **When verify.et cannot answer** (down, timeout, no checks left on any key) the payment details go to **Admin → Payments to check** automatically, the room stays held (default 12 hours, set in Settings), and you get an email. If verify.et says a receipt is wrong, the guest sees why and can press "Send to the guest house" (with an optional receipt photo, stored in a private bucket).
+6. In **Payments to check** you can *Re-check with verify.et* (uses one check and confirms by itself if all is fine), **Approve** (only after you saw the money arrive), or **Reject** (the guest can retry, or the booking is cancelled). Every decision is saved with your name.
 - `JWT_SECRET` is required in production. It also encrypts the saved keys: if you change it, enter the keys again.
 
 ## 4. Deploy

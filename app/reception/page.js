@@ -125,7 +125,7 @@ function Desk({ staff }) {
           <div className="pillrow">
             {sel.status === 'confirmed' && <button className="btn sm" onClick={() => act(sel, 'check_in')}>Check in</button>}
             {sel.status === 'checked_in' && <button className="btn sm" onClick={() => act(sel, 'check_out')}>Check out</button>}
-            {['confirmed', 'pending', 'blocked'].includes(sel.status) && (sel.status !== 'blocked' || staff.role === 'admin') && <button className="btn sm danger" onClick={() => act(sel, 'cancel')}>{sel.status === 'blocked' ? 'Unblock' : 'Cancel booking'}</button>}
+            {['confirmed', 'pending', 'payment_review', 'blocked'].includes(sel.status) && (sel.status !== 'blocked' || staff.role === 'admin') && <button className="btn sm danger" onClick={() => act(sel, 'cancel')}>{sel.status === 'blocked' ? 'Unblock' : 'Cancel booking'}</button>}
             <button className="btn sm ghost" onClick={() => setSel(null)}>Close</button>
           </div>
         </div></div>)}

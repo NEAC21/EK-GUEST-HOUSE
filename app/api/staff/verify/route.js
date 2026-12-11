@@ -20,6 +20,7 @@ export const POST = handle(async (req) => {
   else if (b.status === 'checked_out') { verdict = 'checked_out'; message = 'This guest has already checked out.'; }
   else if (b.status === 'cancelled') { verdict = 'cancelled'; message = 'This booking was cancelled.'; }
   else if (b.status === 'expired') { verdict = 'cancelled'; message = 'This booking expired without payment.'; }
+  else if (b.status === 'payment_review') { verdict = 'unpaid'; message = 'The payment is waiting for the admin to approve it.'; }
   else if (b.status === 'pending') { verdict = 'unpaid'; message = 'Payment has not been received for this booking.'; }
   else if (b.status !== 'confirmed') { verdict = 'cancelled'; message = 'This is not a guest booking.'; }
   else if (today < b.check_in) { verdict = 'early'; message = `Check-in date is ${b.check_in}, not today. Early arrival: make sure the room is free.`; }

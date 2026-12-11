@@ -13,6 +13,8 @@ export const GET = handle(async (req) => {
   const b = await load(ref);
   if (!b || (b.guest_email || '') !== email) fail(404, 'Not found');
   const s = await getSettings();
+  const { data: rv } = ['pending', 'payment_review', 'expired'].includes(b.status)
+    ? await db().from('payment_reviews').select('bank, created_at').eq('booking_id', b.id).eq('state', 'open').maybeSingle() : { data: null };
   const preview = b.status === 'confirmed' ? refundFor(b, s) : null;
   const holdLeft = b.status === 'pending' && b.hold_expires_at ? Math.max(0, Math.floor((Date.parse(b.hold_expires_at) - Date.now()) / 1000)) : 0;
   return json({
@@ -20,6 +22,7 @@ export const GET = handle(async (req) => {
       reference: b.reference, status: b.status, qr_code: b.status === 'confirmed' ? makeCode(b.reference) : null, guest_name: b.guest_name, check_in: b.check_in, check_out: b.check_out,
       nights: b.nights, guests: b.guests, total: b.total, room_type_name: b.room_types?.name,
       hold_seconds_left: holdLeft,
+      review: rv ? { bank: rv.bank, since: rv.created_at, room_held_until: b.status === 'payment_review' ? b.hold_expires_at : null } : null,
       refund_amount: b.refund_amount, refund_status: b.refund_status,
       can_cancel: b.status === 'confirmed' && preview.hoursLeft > 0,
       refund_preview: preview && { eligible: preview.eligible, percent: preview.percent, amount: preview.amount },

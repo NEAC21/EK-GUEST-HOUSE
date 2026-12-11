@@ -15,7 +15,7 @@ export const GET = handle(async (req) => {
   const s = await getSettings();
   const [{ data: rooms }, { data: bookings }, { data: arrivals }, { data: departures }] = await Promise.all([
     db().from('rooms').select('id,number,room_types(name)').eq('active', true).order('number'),
-    db().from('bookings').select(COLS).lt('check_in', to).gt('check_out', from).in('status', ['confirmed', 'checked_in', 'blocked', 'pending']),
+    db().from('bookings').select(COLS).lt('check_in', to).gt('check_out', from).in('status', ['confirmed', 'checked_in', 'blocked', 'pending', 'payment_review']),
     db().from('bookings').select(COLS).eq('check_in', today).eq('status', 'confirmed'),
     db().from('bookings').select(COLS).eq('check_out', today).eq('status', 'checked_in'),
   ]);

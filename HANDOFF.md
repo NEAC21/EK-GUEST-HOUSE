@@ -33,4 +33,18 @@
 - Using several accounts to stretch a monthly allowance may be limited by verify.et's terms.
 - For `cbebirr` the "phone number" field is passed as `phone`; the docs do not say whose number it must be.
 
-**Not done (next).** A2: manual admin approval when verify.et fails. Reception form does not verify receipts yet.
+**Not done (next).** Reception form does not verify receipts yet. (A2 below is now done.)
+
+## Task A2 result: manual approval when verify.et fails
+
+**Migration** `20261210120000_payment_review.sql` (safe to re-run): booking status `payment_review`; table `payment_reviews` (one open review per booking); private storage bucket `receipts`; `is_room_busy` and `confirm_booking` replaced so a booking under review holds its room until `hold_expires_at` and can still be confirmed; new functions `start_payment_review` and `reject_payment_review` (both take the same advisory lock as booking creation).
+
+**Triggers.** (1) Automatic: if `verifyReceipt` returns `unavailable` (down, timeout, rate limit, queued too long, no credits on any key), `submitReceipt` calls `queueReview` and the guest sees "payment being checked". (2) Guest choice: after any failed attempt the guest sees "Send to the guest house" with an optional note and receipt photo (`POST /api/bookings/review`, max 5 sends per booking, photo JPG/PNG/WebP up to 4 MB, compressed in the browser). A review holds the room for `review_hold_hours` (Settings, default 12). Expiry follows the normal rule: after it the room is free again, but the review stays open and approving it still works (if the room was taken, `confirm_booking` cancels and flags a full refund).
+
+**Admin.** New tab "Payments to check" (badge with the open count, polled every minute). Per item: guest, dates, expected total, bank, receipt number the guest typed, why it is there, the guest's note and photo (signed link valid 15 minutes). Actions: *Re-check with verify.et* (uses a check; confirms by itself if every rule passes), *Approve* (confirms; payment method saved as `<bank>-manual`; the receipt number is locked so it cannot be reused; refused with 409 if the number was already used for another booking), *Reject, let guest retry* (booking back to pending with a new `hold_minutes` hold, or expired if the room was taken meanwhile), *Reject and cancel booking*. A reason is required and is emailed to the guest. Last 15 decisions are listed with who decided. Admin only. Staff cancelling a booking closes its open review.
+
+**Emails.** Guest: "We are checking your payment", "We could not confirm your payment (reason)". Admin (contact email in Settings): "Payment to check: <ref>".
+
+**Checks run.** `next build` passes. 22 + 12 logic checks (fake database/verify.et) including: verify.et down goes to review, repeat submit ignored, approve/reject/recheck paths, duplicate receipt refused, short payment refused on re-check. All three migrations ran twice on Postgres (PGlite) and the state functions were tested: hold while under review, release after the hold, late approval with room taken (refund due), reject retry/cancel, one open review per booking, private bucket, status constraint. NOT tested: real verify.et, real Supabase storage upload and signed links, screens in a browser, emails.
+
+**Unsure.** Photo upload to Supabase Storage and signed links use the standard supabase-js calls but were only tested with a stub. Receptionists cannot see or open the review queue (admin only). Reception booking form still has no receipt check.
