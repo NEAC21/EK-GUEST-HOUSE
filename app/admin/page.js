@@ -245,7 +245,7 @@ function Reviews({ onCount, onCredits }) {
             Receipt number the guest gave: <b>{r.reference}</b>{r.extra ? <> · {r.extra}</> : null}</p>
           <p style={{ margin: '8px 0' }}><b>Why it is here:</b> {WHY[r.reason] || r.reason}{r.verify_reason ? <>. {r.verify_reason}</> : null}</p>
           {r.note && <p style={{ margin: '8px 0' }}><b>Guest message:</b> {r.note}</p>}
-          {r.photo_url && <p style={{ margin: '8px 0' }}><a href={r.photo_url} target="_blank" rel="noreferrer"><img src={r.photo_url} alt="Receipt" style={{ maxWidth: 220, maxHeight: 220, borderRadius: 10, border: '1px solid #ddd' }} /></a><br /><span className="muted">Tap to open. The link works for 15 minutes.</span></p>}
+          {r.photo_url && <p style={{ margin: '8px 0' }}><a href={r.photo_url} target="_blank" rel="noreferrer"><img src={r.photo_url} alt="Receipt" style={{ maxWidth: 220, maxHeight: 220, borderRadius: 10, border: '1px solid var(--glass-edge)' }} /></a><br /><span className="muted">Tap to open. The link works for 15 minutes.</span></p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             <button className="btn sm ghost" disabled={busy === r.id} onClick={() => run(r, { action: 'recheck' }, `${r.bookings.reference} confirmed by verify.et.`)}>{busy === r.id ? 'Working…' : 'Re-check with verify.et (uses 1 check)'}</button>
             <button className="btn sm gold" disabled={busy === r.id} onClick={() => approve(r)}>Approve</button>
@@ -319,7 +319,7 @@ function Payments({ onChange }) {
             <tr key={k.id}>
               <td>{i + 1}</td>
               <td><b>{k.label}</b><br /><span className="muted">…{k.key_last4}</span></td>
-              <td style={{ minWidth: 150 }}><b>{k.remaining}</b> / {k.quota}<div style={{ height: 6, borderRadius: 3, background: '#E3E8E6', marginTop: 4 }}><div style={{ height: 6, borderRadius: 3, width: `${k.quota ? Math.round((k.remaining / k.quota) * 100) : 0}%`, background: k.remaining > 20 ? '#2E7D5B' : '#B7791F' }} /></div></td>
+              <td style={{ minWidth: 150 }}><b>{k.remaining}</b> / {k.quota}<div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.16)', marginTop: 4 }}><div style={{ height: 6, borderRadius: 3, width: `${k.quota ? Math.round((k.remaining / k.quota) * 100) : 0}%`, background: k.remaining > 20 ? '#2E7D5B' : '#B7791F' }} /></div></td>
               <td>{k.cycle_started_at ? `Resets ${day(k.resets_at)}` : 'Starts on first use'}</td>
               <td>{!k.active ? <span className="err">Off</span> : k.remaining === 0 ? 'Used up' : 'Active'}{k.last_error && <><br /><span className="err" style={{ fontSize: 13 }}>{k.last_error}</span></>}</td>
               <td style={{ whiteSpace: 'nowrap' }}>

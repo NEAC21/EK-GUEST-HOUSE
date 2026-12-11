@@ -48,3 +48,17 @@
 **Checks run.** `next build` passes. 22 + 12 logic checks (fake database/verify.et) including: verify.et down goes to review, repeat submit ignored, approve/reject/recheck paths, duplicate receipt refused, short payment refused on re-check. All three migrations ran twice on Postgres (PGlite) and the state functions were tested: hold while under review, release after the hold, late approval with room taken (refund due), reject retry/cancel, one open review per booking, private bucket, status constraint. NOT tested: real verify.et, real Supabase storage upload and signed links, screens in a browser, emails.
 
 **Unsure.** Photo upload to Supabase Storage and signed links use the standard supabase-js calls but were only tested with a stub. Receptionists cannot see or open the review queue (admin only). Reception booking form still has no receipt check.
+
+## Task B result: glass design system
+
+**What changed.** `app/globals.css` fully rewritten (same class names, so every page and staff screen picks up the new look; no page logic changed). New `lib/theme.js`; `app/layout.js` now writes the colour variables from it and sets `theme-color`. `components/SiteChrome.js`: sticky glass header, active-link state, skip link, content wrapped in `<main id="main">`. `components/StaffShell.js`: active-link state. `app/admin/page.js`: two hard-coded light colours replaced with theme variables.
+
+**Design.** Dark brand-tinted backdrop with soft glows (fixed layer behind everything); frosted-glass cards, header, footer, dock, room cards; gradient accent buttons (`.btn`, `.btn.gold`), glass secondary (`.btn.ghost`), danger; tinted status chips; staff tables/stat tiles/calendar on a denser panel with less blur; calendar cells use solid colours; modal on a stronger scrim. Rise animation on hero/rooms/section titles, hover lift on room cards and buttons.
+
+**Colours.** `themeVars()` derives deep background, glow, and a readable accent from the admin's two hex colours (accent lightened until contrast >= 4.5/6 on the brightest glow, button text chosen dark or white by contrast). Computed worst-case contrast for six colour pairs including extreme ones (white/black/red/green): body text 6.0 to 7.8, muted text 4.3 to 5.6, button text 9 to 17, status colours 5.6 to 7.9 (all against the brightest glow plus a glass panel). The default gold is therefore a lighter gold than before.
+
+**Fallbacks.** Lighter blur under 640px; solid panels where `backdrop-filter` is unsupported; solid panels under `prefers-reduced-transparency`; stronger borders under `prefers-contrast: more`; no animation or transitions under `prefers-reduced-motion`.
+
+**Checks run.** `next build` passes with no CSS warnings. NOT done: I could not open the site in a browser here (no browser available), so the look has not been checked by eye and mobile layouts are unverified. A standalone `glass-preview.html` (same CSS, sample markup) is delivered separately to look at without deploying.
+
+**Not in this task (next).** Task C: page-level polish for guest pages (home, booking, payment, my booking, QR). Task D: staff pages. Task E: photo slots (hero, ambience, rooms) and logo.

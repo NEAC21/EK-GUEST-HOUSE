@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useApp } from './AppProvider';
 export function LangSwitch() {
   const { lang, setLang } = useApp();
@@ -13,18 +14,21 @@ export function LangSwitch() {
 }
 export default function SiteChrome({ children }) {
   const { t, settings } = useApp();
+  const path = usePathname() || '';
+  const cur = (p) => (path === p || path.startsWith(p + '/') ? 'page' : undefined);
   return (
     <>
+      <a className="skip" href="#main">Skip to content</a>
       <header className="hdr"><div className="wrap">
         <Link href="/" className="logo">{settings.name}</Link>
-        <nav className="nav">
+        <nav className="nav" aria-label="Main">
           <Link href="/#rooms">{t('nav_rooms')}</Link>
           <Link href="/#contact">{t('nav_contact')}</Link>
-          <Link href="/booking">{t('nav_booking')}</Link>
+          <Link href="/booking" aria-current={cur('/booking')}>{t('nav_booking')}</Link>
           <LangSwitch />
         </nav>
       </div></header>
-      {children}
+      <main id="main">{children}</main>
       <footer className="ftr"><div className="wrap">© {new Date().getFullYear()} {settings.name}. {t('footer_rights')}</div></footer>
     </>
   );

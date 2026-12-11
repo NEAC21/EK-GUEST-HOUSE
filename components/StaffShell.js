@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { api } from '@/lib/client';
 export default function StaffShell({ roles, children }) {
-  const r = useRouter(); const [s, setS] = useState(null);
+  const r = useRouter(), path = usePathname() || ''; const [s, setS] = useState(null);
   useEffect(() => {
     api('/api/staff/me').then((d) => { if (roles && !roles.includes(d.role)) r.replace('/reception'); else setS(d); }).catch(() => r.replace('/staff/login'));
   }, []);
@@ -13,10 +13,10 @@ export default function StaffShell({ roles, children }) {
   return (
     <>
       <header className="shdr">
-        <b style={{ fontFamily: 'Fraunces,serif', fontSize: 20 }}>Staff</b>
+        <b className="logo" style={{ fontSize: 20 }}>Staff</b>
         <nav>
-          <Link href="/reception">Reception</Link>
-          {s.role === 'admin' && <Link href="/admin">Admin</Link>}
+          <Link href="/reception" aria-current={path.startsWith('/reception') ? 'page' : undefined}>Reception</Link>
+          {s.role === 'admin' && <Link href="/admin" aria-current={path.startsWith('/admin') ? 'page' : undefined}>Admin</Link>}
           <a href="/">Website</a>
           <span style={{ opacity: .8 }}>{s.name}</span>
           <button className="btn sm gold" onClick={out}>Sign out</button>

@@ -56,3 +56,9 @@ Guests pay from their own Telebirr or bank app straight to your account, then ty
 - If the camera is not available, type the code or the booking reference and press **Verify**.
 - The code is signed with `JWT_SECRET`. If you change `JWT_SECRET`, old QR codes stop working, so keep it the same.
 - After updating the code, run `npm install` (new packages: `qrcode`, `jsqr`).
+
+## Design (glass theme)
+- All styling is in `app/globals.css` (plain CSS, no extra libraries). Pages keep their class names, so the whole site and the staff screens share one look.
+- `lib/theme.js` turns the two colours chosen in **Admin → Settings** into the page colours: the background is always a dark version of the brand colour, and the accent is lightened automatically so text stays readable, whatever hex you pick.
+- Frosted-glass panels need something behind them: without a photo the hero shows a coloured gradient. Photos set in Settings (home page photo, room photos) appear in their slots.
+- Staff tables use a denser, less blurry panel. On phones the blur is lighter; browsers without blur support, and people who ask for reduced transparency or reduced motion, get solid panels and no animation.
