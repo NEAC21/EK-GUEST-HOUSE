@@ -38,11 +38,17 @@ function Desk({ staff }) {
   const days = Array.from({ length: 14 }, (_, i) => addDays(from, i));
   const cell = (room, day) => ov.bookings.find((b) => b.room_id === room.id && b.check_in <= day && day < b.check_out);
   const List = ({ rows, action, label }) => rows.length === 0 ? <p className="muted">Nobody today.</p> : (
-    <table className="tbl"><tbody>{rows.map((b) => (
-      <tr key={b.id}><td><b>{b.guest_name}</b><br /><span className="muted">{b.guest_phone}</span></td><td>Room {b.rooms?.number}</td>
-        <td>{b.payment_method === 'pay_at_checkin' ? 'Collect ' + money(b.total) : 'Paid'}</td>
-        <td style={{ textAlign: 'right' }}><button className="btn sm" onClick={() => act(b, action)}>{label}</button></td></tr>))}</tbody></table>
+    <div className="rowcards">{rows.map((b) => (
+      <div className="rowcard" key={b.id}>
+        <div className="rc-main"><b>{b.guest_name}</b><span className="muted">{b.guest_phone}</span></div>
+        <span className="chip">Room {b.rooms?.number}</span>
+        <span className={'chip ' + (b.payment_method === 'pay_at_checkin' ? 'chip-warn' : 'chip-ok')}>{b.payment_method === 'pay_at_checkin' ? 'Collect ' + money(b.total) : 'Paid'}</span>
+        <button className="btn sm" onClick={() => act(b, action)}>{label}</button>
+      </div>))}</div>
   );
+  const dayHead = (d) => { const x = new Date(d + 'T00:00:00'); return { wd: x.toLocaleDateString('en-GB', { weekday: 'short' }), dn: x.getDate(), we: [0, 6].includes(x.getDay()) }; };
+  const inHouse = ov ? ov.bookings.filter((b) => b.status === 'checked_in').length : 0;
+  const freeTonight = ov ? ov.rooms.filter((r) => !ov.bookings.some((b) => b.room_id === r.id && b.check_in <= ov.today && ov.today < b.check_out)).length : 0;
 
   return (
     <>
@@ -54,11 +60,11 @@ function Desk({ staff }) {
         <button className="btn">Verify</button>
       </form>
       {vr && (() => {
-        const tone = vr.verdict === 'ok' ? 'var(--ok)' : vr.verdict === 'early' ? 'var(--warn)' : 'var(--danger)';
+        const tone = vr.verdict === 'ok' ? 'ok' : vr.verdict === 'early' ? 'warn' : 'bad';
         const b = vr.booking;
         return (
-          <div className="card" style={{ borderColor: tone, borderWidth: 2, marginTop: 12 }}>
-            <h3 style={{ color: tone }}>{vr.verdict === 'ok' ? '✔ ' : vr.verdict === 'early' ? '! ' : '✖ '}{vr.message}</h3>
+          <div className={'card verdict ' + tone} style={{ marginTop: 12 }} role="status">
+            <div className="v-head"><span className="v-icon" aria-hidden="true">{tone === 'ok' ? '✔' : tone === 'warn' ? '!' : '✖'}</span><h3>{vr.message}</h3></div>
             {b && <>
               <p style={{ margin: '12px 0 4px' }}><b style={{ fontSize: 20 }}>{b.guest_name}</b> · {b.guest_phone}</p>
               <p className="muted" style={{ margin: 0 }}>{b.reference} · Room <b>{b.rooms?.number}</b> ({b.room_types?.name?.en}) · {b.guests} guest(s)</p>
@@ -79,6 +85,12 @@ function Desk({ staff }) {
 
       {!ov ? <p>Loading…</p> : <>
         <h2>Today · {fmtDate(ov.today)}</h2>
+        <div className="grid2 stats4">
+          <div className="stat"><span className="muted">Arrivals</span><b>{ov.arrivals.length}</b></div>
+          <div className="stat"><span className="muted">Departures</span><b>{ov.departures.length}</b></div>
+          <div className="stat"><span className="muted">Guests in house</span><b>{inHouse}</b></div>
+          <div className="stat"><span className="muted">Rooms free tonight</span><b>{freeTonight}</b></div>
+        </div>
         <div className="grid2" style={{ alignItems: 'start' }}>
           <div><h3 style={{ fontSize: 18, marginBottom: 8 }}>Arrivals</h3><List rows={ov.arrivals} action="check_in" label="Check in" /></div>
           <div><h3 style={{ fontSize: 18, marginBottom: 8 }}>Departures</h3><List rows={ov.departures} action="check_out" label="Check out" /></div>
@@ -91,10 +103,10 @@ function Desk({ staff }) {
           <button className="btn">Show free rooms</button>
         </form>
         {free && (free.length === 0 ? <p>No rooms are free for these dates.</p> : (
-          <div className="scroll"><table className="tbl" style={{ marginTop: 12 }}><thead><tr><th>Room</th><th>Type</th><th>Per night</th><th>Total</th><th /></tr></thead><tbody>
+          <div className="scroll"><table className="tbl stack" style={{ marginTop: 12 }}><thead><tr><th>Room</th><th>Type</th><th>Per night</th><th>Total</th><th /></tr></thead><tbody>
             {free.map((r) => (
-              <tr key={r.id}><td><b>{r.number}</b></td><td>{r.room_types.name.en}</td><td>{money(r.room_types.price_per_night)}</td>
-                <td>{money(r.room_types.price_per_night * nightsOf(ci, co))}</td>
+              <tr key={r.id}><td data-label="Room"><b>{r.number}</b></td><td data-label="Type">{r.room_types.name.en}</td><td data-label="Per night">{money(r.room_types.price_per_night)}</td>
+                <td data-label="Total">{money(r.room_types.price_per_night * nightsOf(ci, co))}</td>
                 <td style={{ textAlign: 'right' }}><button className="btn sm gold" onClick={() => setDraft({ roomId: r.id, number: r.number, typeName: r.room_types.name.en, price: r.room_types.price_per_night, checkIn: ci, checkOut: co })}>Book</button></td></tr>))}
           </tbody></table></div>))}
 
@@ -103,14 +115,14 @@ function Desk({ staff }) {
           <button className="btn sm ghost" onClick={() => setFrom(addDays(from, -7))}>← Earlier</button>
           <button className="btn sm ghost" onClick={() => setFrom(todayStr())}>Today</button>
           <button className="btn sm ghost" onClick={() => setFrom(addDays(from, 7))}>Later →</button>
-          <span className="note" style={{ alignSelf: 'center' }}>Green confirmed · Dark green checked in · Amber awaiting payment · Grey blocked</span>
+          <span className="legend" aria-label="Colour key"><i className="lg confirmed" />Confirmed<i className="lg checked_in" />Checked in<i className="lg pending" />Awaiting payment<i className="lg blocked" />Blocked</span>
         </div>
-        <div className="scroll"><table className="cal"><thead><tr><th>Room</th>{days.map((d) => <th key={d}>{d.slice(5)}</th>)}</tr></thead><tbody>
+        <div className="scroll"><table className="cal"><thead><tr><th>Room</th>{days.map((d) => { const h = dayHead(d); return <th key={d} className={(d === ov.today ? 'today ' : '') + (h.we ? 'we' : '')} title={d}><span className="wd">{h.wd}</span><br />{h.dn}</th>; })}</tr></thead><tbody>
           {ov.rooms.map((r) => (
             <tr key={r.id}><td className="rn">{r.number} <span className="muted" style={{ fontWeight: 400 }}>{r.room_types?.name?.en}</span></td>
               {days.map((d) => { const b = cell(r, d); return b
-                ? <td key={d} className={'b ' + b.status} title={`${b.guest_name} (${b.check_in} → ${b.check_out})`} onClick={() => setSel(b)}>{b.check_in === d || d === from ? b.guest_name : ''}</td>
-                : <td key={d} onClick={() => setDraft({ roomId: r.id, number: r.number, typeName: r.room_types?.name?.en, price: null, checkIn: d, checkOut: addDays(d, 1) })} style={{ cursor: 'pointer' }} title="Free" />; })}
+                ? <td key={d} className={'b ' + b.status + (d === ov.today ? ' today' : '')} title={`${b.guest_name} (${b.check_in} → ${b.check_out})`} onClick={() => setSel(b)}>{b.check_in === d || d === from ? b.guest_name : ''}</td>
+                : <td key={d} className={(d === ov.today ? 'today ' : '') + (dayHead(d).we ? 'we' : '')} onClick={() => setDraft({ roomId: r.id, number: r.number, typeName: r.room_types?.name?.en, price: null, checkIn: d, checkOut: addDays(d, 1) })} style={{ cursor: 'pointer' }} title="Free" />; })}
             </tr>))}
         </tbody></table></div>
       </>}

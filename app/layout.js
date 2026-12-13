@@ -6,7 +6,15 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 const color = (c, f) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : f);
 async function load() { try { return await getSettings(); } catch { return DEFAULTS; } }
-export async function generateMetadata() { const s = await load(); return { title: s.name, description: s.tagline }; }
+export async function generateMetadata() {
+  const s = await load();
+  const share = s.hero_image || s.logo;
+  return {
+    title: s.name, description: s.tagline,
+    ...(s.logo ? { icons: { icon: s.logo, apple: s.logo } } : {}),
+    openGraph: { title: s.name, description: s.tagline, type: 'website', ...(share ? { images: [share] } : {}) },
+  };
+}
 export default async function RootLayout({ children }) {
   const s = await load();
   const { css, deepHex } = themeVars(color(s.brand_color, DEFAULTS.brand_color), color(s.accent_color, DEFAULTS.accent_color));

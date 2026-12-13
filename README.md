@@ -62,3 +62,11 @@ Guests pay from their own Telebirr or bank app straight to your account, then ty
 - `lib/theme.js` turns the two colours chosen in **Admin → Settings** into the page colours: the background is always a dark version of the brand colour, and the accent is lightened automatically so text stays readable, whatever hex you pick.
 - Frosted-glass panels need something behind them: without a photo the hero shows a coloured gradient. Photos set in Settings (home page photo, room photos) appear in their slots.
 - Staff tables use a denser, less blurry panel. On phones the blur is lighter; browsers without blur support, and people who ask for reduced transparency or reduced motion, get solid panels and no animation.
+
+## Logo and photos
+Everything is uploaded in **Admin → Settings → Brand and photos** (pictures are resized in the browser first, so phone photos are fine; JPG, PNG or WebP):
+- **Logo:** shown in the header and on the staff sign-in page, and used as the browser tab icon. A PNG with a transparent background works best. You can choose to show the guest house name next to it.
+- **Home page photo:** the wide picture behind the title (at least 1600 px across). It is also the picture shown when the site link is shared in a chat.
+- **Gallery:** up to 8 photos shown on the home page; tap one to open it large. The first is shown bigger. With no photos the section and its menu link are hidden.
+- **Room photos:** added per room type in Admin → Room types.
+Only pictures uploaded this way are accepted. The upload checks what the file really is, so SVG or other files renamed as pictures are refused.

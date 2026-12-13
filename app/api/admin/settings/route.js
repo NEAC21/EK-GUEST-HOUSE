@@ -3,7 +3,8 @@ import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { BANKS } from '@/lib/banks';
-const TEXT = ['name', 'tagline', 'phone', 'email', 'address', 'map_url', 'hero_image'];
+import { ownImage } from '@/lib/images';
+const TEXT = ['name', 'tagline', 'phone', 'email', 'address', 'map_url'];
 const NUM = ['hold_minutes', 'review_hold_hours', 'refund_percent', 'refund_hours'];
 export const PUT = handle(async (req) => {
   await requireStaff(['admin']);
@@ -14,6 +15,16 @@ export const PUT = handle(async (req) => {
   for (const k of NUM) if (b[k] !== undefined) next[k] = Number(b[k]);
   for (const k of ['brand_color', 'accent_color']) if (b[k] !== undefined) { if (!/^#[0-9a-fA-F]{6}$/.test(b[k])) fail(400, 'Colors must look like #0F3D36.'); next[k] = b[k]; }
   for (const k of ['check_in_time', 'check_out_time']) if (b[k] !== undefined) { if (!/^\d{2}:\d{2}$/.test(b[k])) fail(400, 'Times must look like 14:00.'); next[k] = b[k]; }
+  for (const k of ['logo', 'hero_image']) if (b[k] !== undefined) {
+    const u = ownImage(b[k]);
+    if (u === null) fail(400, 'Pictures must be added with the upload button.');
+    next[k] = u;
+  }
+  if (b.gallery !== undefined) {
+    if (!Array.isArray(b.gallery) || b.gallery.length > 8) fail(400, 'The gallery can hold up to 8 photos.');
+    next.gallery = b.gallery.map((u) => { const c = ownImage(u); if (!c) fail(400, 'Pictures must be added with the upload button.'); return c; });
+  }
+  if (b.logo_show_name !== undefined) next.logo_show_name = !!b.logo_show_name;
   if (b.payment_accounts !== undefined) {
     if (!Array.isArray(b.payment_accounts) || b.payment_accounts.length > 12) fail(400, 'Payment accounts must be a list of up to 12 entries.');
     const seen = new Set();

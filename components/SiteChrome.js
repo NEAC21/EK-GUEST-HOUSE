@@ -20,9 +20,13 @@ export default function SiteChrome({ children }) {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header className="hdr"><div className="wrap">
-        <Link href="/" className="logo">{settings.name}</Link>
+        <Link href="/" className="brand" aria-label={settings.name}>
+          {settings.logo && <img className="logo-img" src={settings.logo} alt="" width="40" height="40" />}
+          {(!settings.logo || settings.logo_show_name !== false) && <span className="logo">{settings.name}</span>}
+        </Link>
         <nav className="nav" aria-label="Main">
           <Link href="/#rooms">{t('nav_rooms')}</Link>
+          {settings.gallery?.length > 0 && <Link href="/#gallery">{t('nav_gallery')}</Link>}
           <Link href="/#contact">{t('nav_contact')}</Link>
           <Link href="/booking" aria-current={cur('/booking')}>{t('nav_booking')}</Link>
           <LangSwitch />

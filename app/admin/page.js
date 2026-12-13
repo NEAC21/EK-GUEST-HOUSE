@@ -61,11 +61,11 @@ function Bookings() {
         <a className="btn ghost" href={'/api/staff/bookings?format=csv&' + qs}>Export CSV</a>
       </div>
       {err && <p className="err">{err}</p>}
-      <div className="scroll"><table className="tbl"><thead><tr><th>Ref</th><th>Guest</th><th>Room</th><th>Dates</th><th>Total</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
+      <div className="scroll"><table className="tbl stack"><thead><tr><th>Ref</th><th>Guest</th><th>Room</th><th>Dates</th><th>Total</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
         {rows.map((b) => (
-          <tr key={b.id}><td>{b.reference}</td><td>{b.guest_name}<br /><span className="muted">{b.guest_phone}</span></td><td>{b.rooms?.number}</td>
-            <td>{fmtDate(b.check_in)} → {fmtDate(b.check_out)}</td><td>{money(b.total)}</td><td>{b.status.replace('_', ' ')}</td>
-            <td>{(b.payment_method || '').replace('_', ' ')}{b.refund_status !== 'none' && <><br /><b style={{ color: 'var(--danger)' }}>Refund {b.refund_status}: {money(b.refund_amount)}</b></>}</td>
+          <tr key={b.id}><td data-label="Ref">{b.reference}</td><td data-label="Guest">{b.guest_name}<br /><span className="muted">{b.guest_phone}</span></td><td data-label="Room">{b.rooms?.number}</td>
+            <td data-label="Dates">{fmtDate(b.check_in)} → {fmtDate(b.check_out)}</td><td data-label="Total">{money(b.total)}</td><td data-label="Status"><span className={'status ' + b.status}>{b.status.replace('_', ' ')}</span></td>
+            <td data-label="Payment">{(b.payment_method || '').replace('_', ' ')}{b.refund_status !== 'none' && <><br /><b style={{ color: 'var(--danger)' }}>Refund {b.refund_status}: {money(b.refund_amount)}</b></>}</td>
             <td style={{ whiteSpace: 'nowrap' }}>
               {b.refund_status === 'due' && <button className="btn sm gold" onClick={() => act(b, 'refund_paid')}>Mark refund paid</button>}{' '}
               {['confirmed', 'pending', 'payment_review', 'blocked'].includes(b.status) && <button className="btn sm danger" onClick={() => act(b, 'cancel')}>Cancel</button>}
@@ -76,21 +76,22 @@ function Bookings() {
   );
 }
 
-function Photos({ value, onChange, folder = 'rooms', single }) {
+function Photos({ value, onChange, folder = 'rooms', single, max = 1600, type = 'image/jpeg', limit = 20, hint }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const up = async (e) => {
     const files = [...e.target.files]; setBusy(true); setErr('');
     try {
       const urls = [];
-      for (const f of files) { const fd = new FormData(); fd.append('file', await compressImage(f), 'photo.jpg'); fd.append('folder', folder); urls.push((await api('/api/admin/upload', { method: 'POST', body: fd })).url); }
-      onChange(single ? urls.slice(-1) : [...value, ...urls]);
+      for (const f of files) { const fd = new FormData(); fd.append('file', await compressImage(f, max, type), 'photo'); fd.append('folder', folder); urls.push((await api('/api/admin/upload', { method: 'POST', body: fd })).url); }
+      onChange(single ? urls.slice(-1) : [...value, ...urls].slice(0, limit));
     } catch (x) { setErr(x.message); }
     setBusy(false); e.target.value = '';
   };
   return (
     <div>
       <div className="photos">{value.map((u) => <div key={u}><img className="thumbimg" src={u} alt="" /><button type="button" onClick={() => onChange(value.filter((x) => x !== u))} aria-label="Remove photo">×</button></div>)}</div>
-      <input type="file" accept="image/*" multiple={!single} onChange={up} disabled={busy} />
+      <input type="file" accept="image/jpeg,image/png,image/webp" multiple={!single} onChange={up} disabled={busy || (!single && value.length >= limit)} />
+      {hint && <p className="note" style={{ margin: '6px 0 0' }}>{hint}{!single && limit < 20 ? ` (${value.length}/${limit})` : ''}</p>}
       {busy && <p className="note">Uploading…</p>}{err && <p className="err">{err}</p>}
     </div>
   );
@@ -132,9 +133,9 @@ function Types() {
     <>
       <button className="btn gold" onClick={() => setEdit(blank)}>Add room type</button>
       {err && <p className="err">{err}</p>}
-      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl"><thead><tr><th>Photo</th><th>Name</th><th>Price</th><th>Guests</th><th>Shown</th><th /></tr></thead><tbody>
+      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl stack"><thead><tr><th>Photo</th><th>Name</th><th>Price</th><th>Guests</th><th>Shown</th><th /></tr></thead><tbody>
         {list.map((t) => (
-          <tr key={t.id}><td>{t.photos[0] ? <img className="thumbimg" src={t.photos[0]} alt="" /> : '—'}</td><td>{t.name.en}</td><td>{money(t.price_per_night)}</td><td>{t.capacity}</td><td>{t.active ? 'Yes' : 'Hidden'}</td>
+          <tr key={t.id}><td data-label="Photo">{t.photos[0] ? <img className="thumbimg" src={t.photos[0]} alt="" /> : '—'}</td><td data-label="Name">{t.name.en}</td><td data-label="Price">{money(t.price_per_night)}</td><td data-label="Guests">{t.capacity}</td><td data-label="Shown">{t.active ? 'Yes' : 'Hidden'}</td>
             <td style={{ whiteSpace: 'nowrap' }}><button className="btn sm" onClick={() => setEdit({ ...blank, ...t, amenities: t.amenities || [], photos: t.photos || [] })}>Edit</button>{' '}
               <button className="btn sm ghost" onClick={() => toggle(t)}>{t.active ? 'Hide' : 'Show'}</button>{' '}<button className="btn sm danger" onClick={() => del(t)}>Delete</button></td></tr>))}
       </tbody></table></div>
@@ -159,11 +160,11 @@ function Rooms() {
       </form>
       {types.length === 0 && <p className="muted">Create a room type first.</p>}
       {err && <p className="err">{err}</p>}
-      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl"><thead><tr><th>Room</th><th>Type</th><th>In service</th><th /></tr></thead><tbody>
+      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl stack"><thead><tr><th>Room</th><th>Type</th><th>In service</th><th /></tr></thead><tbody>
         {rooms.map((r) => (
-          <tr key={r.id}><td><b>{r.number}</b></td>
-            <td><select value={r.room_type_id} onChange={(e) => upd(r, { room_type_id: e.target.value })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name.en}</option>)}</select></td>
-            <td><button className="btn sm ghost" onClick={() => upd(r, { active: !r.active })}>{r.active ? 'Yes (turn off)' : 'Off (turn on)'}</button></td>
+          <tr key={r.id}><td data-label="Room"><b>{r.number}</b></td>
+            <td data-label="Type"><select value={r.room_type_id} onChange={(e) => upd(r, { room_type_id: e.target.value })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name.en}</option>)}</select></td>
+            <td data-label="In service"><button className="btn sm ghost" onClick={() => upd(r, { active: !r.active })}>{r.active ? 'Yes (turn off)' : 'Off (turn on)'}</button></td>
             <td><button className="btn sm danger" onClick={() => del(r)}>Delete</button></td></tr>))}
       </tbody></table></div>
     </>
@@ -189,7 +190,12 @@ function Settings() {
       <h3 style={{ marginBottom: 14 }}>Guest house</h3>
       <div className="grid2"><SField s={s} set={set} k="name" label="Name" required /><SField s={s} set={set} k="tagline" label="Tagline" /><SField s={s} set={set} k="phone" label="Phone (shown on the site, used for Call to book)" /><SField s={s} set={set} k="email" label="Contact email" /></div>
       <SField s={s} set={set} k="address" label="Address" /><SField s={s} set={set} k="map_url" label="Map: paste the coordinates (example 8.7500, 38.9800) or a Google Maps link. Empty = map from the address" />
-      <div className="field"><label>Home page photo</label><Photos value={s.hero_image ? [s.hero_image] : []} folder="site" single onChange={(a) => setS({ ...s, hero_image: a[0] || '' })} /></div>
+      <h3 style={{ margin: '18px 0 6px' }}>Brand and photos</h3>
+      <p className="note" style={{ marginTop: 0 }}>Glass panels look best over real photos. Pictures are resized in your browser before they upload, so phone photos are fine.</p>
+      <div className="field"><label>Logo</label><Photos value={s.logo ? [s.logo] : []} folder="brand" single max={640} type="image/png" hint="PNG with a transparent background works best." onChange={(a) => setS({ ...s, logo: a[0] || '' })} /></div>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}><input type="checkbox" style={{ width: 'auto' }} checked={s.logo_show_name !== false} onChange={(e) => setS({ ...s, logo_show_name: e.target.checked })} /> Show the guest house name next to the logo</label>
+      <div className="field"><label>Home page photo</label><Photos value={s.hero_image ? [s.hero_image] : []} folder="site" single max={2200} hint="A wide photo, at least 1600 px across. It is darkened a little so the title stays readable." onChange={(a) => setS({ ...s, hero_image: a[0] || '' })} /></div>
+      <div className="field"><label>Gallery photos (shown on the home page)</label><Photos value={s.gallery || []} folder="gallery" max={1800} limit={8} hint="Up to 8 photos of the building, rooms, food or garden. The first one is shown larger." onChange={(a) => setS({ ...s, gallery: a })} /></div>
       <h3 style={{ margin: '18px 0 14px' }}>Look</h3>
       <div className="grid2"><SField s={s} set={set} k="brand_color" label="Main color" type="color" /><SField s={s} set={set} k="accent_color" label="Accent color" type="color" /></div>
       <h3 style={{ margin: '18px 0 14px' }}>Stay and payment rules</h3>
@@ -355,9 +361,9 @@ function Staff() {
         <button className="btn gold">Add staff</button>
       </form>
       {err && <p className="err">{err}</p>}
-      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th /></tr></thead><tbody>
+      <div className="scroll" style={{ marginTop: 14 }}><table className="tbl stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th /></tr></thead><tbody>
         {list.map((s) => (
-          <tr key={s.id}><td>{s.name}</td><td>{s.email}</td><td>{s.role}</td><td>{s.active ? 'Yes' : 'No'}</td>
+          <tr key={s.id}><td data-label="Name">{s.name}</td><td data-label="Email">{s.email}</td><td data-label="Role">{s.role}</td><td data-label="Active">{s.active ? 'Yes' : 'No'}</td>
             <td style={{ whiteSpace: 'nowrap' }}><button className="btn sm ghost" onClick={() => upd(s, { active: !s.active })}>{s.active ? 'Deactivate' : 'Activate'}</button>{' '}
               <button className="btn sm ghost" onClick={() => { const p = window.prompt('New password (8+ characters):'); if (p) upd(s, { password: p }); }}>Reset password</button></td></tr>))}
       </tbody></table></div>

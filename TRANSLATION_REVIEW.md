@@ -8,6 +8,8 @@ Also (Task A2): `status_payment_review`, `review_wait`, `review_help`, `review_n
 
 Also (Task C): `step_details`, `step_payment`, `step_done`, `find_help`, `amenities_title`.
 
+Also (Task E): `nav_gallery`, `gallery_title`, `lb_close`, `lb_prev`, `lb_next`.
+
 Points to check:
 - "receipt number" / "transaction number": the exact word people use for a Telebirr or bank receipt.
 - "wallet" in Afaan Oromo (`Wallet` is used as a loan word).

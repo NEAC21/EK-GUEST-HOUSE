@@ -31,7 +31,7 @@ export default function QrScanner({ onCode, onClose }) {
     <div className="modal" onClick={onClose}>
       <div className="card" onClick={(e) => e.stopPropagation()}>
         <h3 style={{ marginBottom: 12 }}>Scan guest QR code</h3>
-        {err ? <p className="err">{err}</p> : <video ref={video} muted playsInline style={{ width: '100%', borderRadius: 12, background: '#000' }} />}
+        {err ? <p className="err">{err}</p> : <div className="scanbox"><video ref={video} muted playsInline style={{ width: '100%', display: 'block', background: '#000' }} /><span className="scanframe" aria-hidden="true" /></div>}
         <canvas ref={canvas} style={{ display: 'none' }} />
         <p className="note">Hold the guest's phone steady in front of the camera.</p>
         <button className="btn ghost" onClick={onClose}>Close</button>

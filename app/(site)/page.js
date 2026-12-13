@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useApp } from '@/components/AppProvider';
 import { api, todayStr, addDays } from '@/lib/client';
 import { parseMap } from '@/lib/map';
+import PhotoGrid from '@/components/PhotoGrid';
 
 const ICONS = {
   pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zm0-8.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
@@ -19,7 +20,7 @@ function Gallery({ photos, alt, empty }) {
   if (!photos?.length) return <div className="ph" title={empty}>{(alt || '?')[0]}</div>;
   return (
     <div className="gal">
-      <img src={photos[i]} alt={alt} loading="lazy" />
+      <img src={photos[i]} alt={alt} loading="lazy" decoding="async" />
       {photos.length > 1 && (
         <div className="thumbs">
           {photos.map((p, k) => (
@@ -47,7 +48,7 @@ export default function Home() {
   };
   const onIn = (v) => { setIn(v); if (!outD || outD <= v) setOut(addDays(v, 1)); };
   const amenities = [...new Set((types || []).flatMap((r) => r.amenities || []))].slice(0, 12);
-  const bg = settings.hero_image ? { backgroundImage: `url(${settings.hero_image})` } : undefined;
+  const bg = settings.hero_image ? { backgroundImage: `url("${settings.hero_image}")` } : undefined;
 
   return (
     <>
@@ -106,6 +107,11 @@ export default function Home() {
             })}
           </div>
         </section>
+        {settings.gallery?.length > 0 && (
+          <section id="gallery" className="sec">
+            <h2>{t('gallery_title')}</h2>
+            <PhotoGrid photos={settings.gallery} alt={settings.name} />
+          </section>)}
         <section id="contact" className="sec">
           <h2>{t('contact_title')}</h2>
           <div className="contact">
