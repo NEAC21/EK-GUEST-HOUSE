@@ -3,9 +3,10 @@ import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { notify } from '@/lib/email';
 export const PATCH = handle(async (req, { params }) => {
+  const { id } = await params;
   const staff = await requireStaff();
   const { action, refundAmount } = await req.json().catch(() => ({}));
-  const { data: b } = await db().from('bookings').select('*').eq('id', params.id).maybeSingle();
+  const { data: b } = await db().from('bookings').select('*').eq('id', id).maybeSingle();
   if (!b) fail(404, 'Booking not found.');
   let patch;
   if (action === 'check_in') {

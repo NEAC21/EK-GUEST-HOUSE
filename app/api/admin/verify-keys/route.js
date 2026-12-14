@@ -12,7 +12,12 @@ export async function listKeys() {
   await db().rpc('refresh_verify_keys');
   const { data, error } = await db().from('verify_keys').select(COLS).order('position').order('created_at');
   if (error) throw error;
-  const keys = (data || []).map((k) => ({ ...k, resets_at: k.cycle_started_at ? new Date(Date.parse(k.cycle_started_at) + CYCLE_MS).toISOString() : null }));
+  // Pick the fields one by one so the stored (encrypted) key can never be sent to the browser.
+  const keys = (data || []).map((k) => ({
+    id: k.id, label: k.label, key_last4: k.key_last4, position: k.position, quota: k.quota, remaining: k.remaining,
+    cycle_started_at: k.cycle_started_at, active: k.active, last_error: k.last_error, last_used_at: k.last_used_at,
+    resets_at: k.cycle_started_at ? new Date(Date.parse(k.cycle_started_at) + CYCLE_MS).toISOString() : null,
+  }));
   const usable = keys.filter((k) => k.active);
   return { keys, total_left: usable.reduce((n, k) => n + k.remaining, 0), usable_keys: usable.filter((k) => k.remaining > 0).length };
 }

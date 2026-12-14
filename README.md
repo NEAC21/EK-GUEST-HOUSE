@@ -1,6 +1,6 @@
 # EK Guest House – online booking
 
-Next.js 14 + Supabase (database and photo storage) + payment checks by verify.et.
+Next.js 15 (React 19) + Supabase (database and photo storage) + payment checks by verify.et. Needs Node 20 or newer.
 One app, three parts:
 
 | Part | Address | Who |
@@ -19,7 +19,7 @@ One app, three parts:
 
 ## 2. Run locally
 ```bash
-npm install
+npm ci                          # installs the exact versions in package-lock.json
 cp .env.example .env.local      # fill in the values
 npm run create-admin            # creates the first admin from ADMIN_EMAIL / ADMIN_PASSWORD
 npm run dev
@@ -55,7 +55,7 @@ Guests pay from their own Telebirr or bank app straight to your account, then ty
 - At reception: open `/reception` → **Verify guest QR code** → **Scan QR with camera** (the browser asks for camera permission; HTTPS is required, Vercel has it). The screen turns green when the booking is valid and paid, amber for a wrong date, red for cancelled, unpaid or fake codes. Press **Check in guest** to finish.
 - If the camera is not available, type the code or the booking reference and press **Verify**.
 - The code is signed with `JWT_SECRET`. If you change `JWT_SECRET`, old QR codes stop working, so keep it the same.
-- After updating the code, run `npm install` (new packages: `qrcode`, `jsqr`).
+- After updating the code, run `npm ci`.
 
 ## Design (glass theme)
 - All styling is in `app/globals.css` (plain CSS, no extra libraries). Pages keep their class names, so the whole site and the staff screens share one look.
@@ -70,3 +70,14 @@ Everything is uploaded in **Admin → Settings → Brand and photos** (pictures 
 - **Gallery:** up to 8 photos shown on the home page; tap one to open it large. The first is shown bigger. With no photos the section and its menu link are hidden.
 - **Room photos:** added per room type in Admin → Room types.
 Only pictures uploaded this way are accepted. The upload checks what the file really is, so SVG or other files renamed as pictures are refused.
+
+## Security notes
+- Staff sign-in is limited: 8 wrong passwords for one email, or 40 from one address, lock sign-in for 15 minutes.
+- Staff cookies are HttpOnly, SameSite and (in production) Secure; they last 12 hours.
+- Receipt photos are in a private bucket and are shown to the admin through links that expire after 15 minutes. Room, logo and gallery pictures are public.
+- verify.et API keys are stored encrypted and are never sent to the browser (only the last 4 characters).
+- Every page sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a restrictive `Permissions-Policy` (camera only for this site, for the QR scanner); API answers are never cached.
+- `/api/health` shows only a short status to visitors; details need an admin sign-in.
+- Dependencies are pinned by `package-lock.json`. Run `npm audit --omit=dev` now and then; the last run (see HANDOFF.md) found nothing.
+
+See `LAUNCH-CHECKLIST.md` for the steps to go live and the tests to do first.
