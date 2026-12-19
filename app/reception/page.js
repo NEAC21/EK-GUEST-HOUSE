@@ -56,7 +56,7 @@ function Desk({ staff }) {
       <h2 style={{ marginTop: 4 }}>Verify guest QR code</h2>
       <form className="inline" onSubmit={(e) => { e.preventDefault(); if (code.trim()) verify(code.trim()); }}>
         <button type="button" className="btn gold" onClick={() => setScan(true)}>Scan QR with camera</button>
-        <div className="field" style={{ flex: 2 }}><label>Or type the code or booking reference</label><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="EK1A2B3C4D.xxxxxxxxxxxx" autoCapitalize="characters" /></div>
+        <div className="field" style={{ flex: 2 }}><label>Or type the code or booking reference</label><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="REST1A2B3C4D.xxxxxxxxxxxx" autoCapitalize="characters" /></div>
         <button className="btn">Verify</button>
       </form>
       {vr && (() => {
