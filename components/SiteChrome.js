@@ -29,8 +29,8 @@ export default function SiteChrome({ children }) {
           {settings.gallery?.length > 0 && <Link href="/#gallery">{t('nav_gallery')}</Link>}
           <Link href="/#contact">{t('nav_contact')}</Link>
           <Link href="/booking" aria-current={cur('/booking')}>{t('nav_booking')}</Link>
-          <LangSwitch />
         </nav>
+        <LangSwitch />
       </div></header>
       <main id="main">{children}</main>
       <footer className="ftr"><div className="wrap">© {new Date().getFullYear()} {settings.name}. {t('footer_rights')}</div></footer>

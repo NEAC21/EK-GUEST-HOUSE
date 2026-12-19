@@ -48,7 +48,7 @@ export default function Home() {
   };
   const onIn = (v) => { setIn(v); if (!outD || outD <= v) setOut(addDays(v, 1)); };
   const amenities = [...new Set((types || []).flatMap((r) => r.amenities || []))].slice(0, 12);
-  const bg = settings.hero_image ? { backgroundImage: `url("${settings.hero_image}")` } : undefined;
+  const bg = settings.hero_image ? { '--hero-img': `url("${settings.hero_image}")` } : undefined;
 
   return (
     <>
