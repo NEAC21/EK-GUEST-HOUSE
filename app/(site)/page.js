@@ -9,6 +9,7 @@ import PhotoGrid from '@/components/PhotoGrid';
 const ICONS = {
   pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zm0-8.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
 };
 function Icon({ d }) {
@@ -119,6 +120,11 @@ export default function Home() {
               {settings.address && <p><Icon d={ICONS.pin} />{settings.address}</p>}
               {settings.email && <p><Icon d={ICONS.mail} /><a href={`mailto:${settings.email}`}>{settings.email}</a></p>}
               {(settings.check_in_time || settings.check_out_time) && <p><Icon d={ICONS.clock} />{settings.check_in_time} / {settings.check_out_time}</p>}
+              {(settings.contacts || []).map((c, i) => {
+                const href = c.type === 'email' ? `mailto:${c.value}` : c.type === 'telegram' ? `https://t.me/${c.value}` : c.type === 'whatsapp' ? `https://wa.me/${c.value.replace(/\D/g, '')}` : `tel:${c.value.replace(/[^\d+]/g, '')}`;
+                const ext = c.type === 'telegram' || c.type === 'whatsapp';
+                return <p key={i}><Icon d={c.type === 'email' ? ICONS.mail : ICONS.phone} />{c.label && <b>{c.label}: </b>}<a href={href} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{c.type === 'telegram' ? '@' + c.value : c.value}</a></p>;
+              })}
               {settings.phone && <p style={{ marginTop: 18 }}><a className="btn gold" href={`tel:${settings.phone}`}>{t('call_us')}: {settings.phone}</a></p>}
             </div>
             {map && (

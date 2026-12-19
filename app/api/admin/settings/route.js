@@ -25,6 +25,20 @@ export const PUT = handle(async (req) => {
     next.gallery = b.gallery.map((u) => { const c = ownImage(u); if (!c) fail(400, 'Pictures must be added with the upload button.'); return c; });
   }
   if (b.logo_show_name !== undefined) next.logo_show_name = !!b.logo_show_name;
+  if (b.contacts !== undefined) {
+    if (!Array.isArray(b.contacts) || b.contacts.length > 12) fail(400, 'Contacts must be a list of up to 12 entries.');
+    next.contacts = b.contacts.map((c) => {
+      const type = String(c?.type || ''), label = String(c?.label || '').trim().slice(0, 40);
+      let value = String(c?.value || '').trim();
+      if (!['phone', 'whatsapp', 'telegram', 'email'].includes(type)) fail(400, 'Choose a contact type from the list.');
+      if (!value) fail(400, 'Fill in or remove the empty contact.');
+      if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) fail(400, `"${value}" is not a valid email.`);
+      if (type === 'telegram') value = value.replace(/^(https?:\/\/)?(t\.me\/|@)/i, '');
+      if (type === 'telegram' && !/^[A-Za-z0-9_]{4,32}$/.test(value)) fail(400, 'Telegram: enter the username (example: ekguesthouse).');
+      if ((type === 'phone' || type === 'whatsapp') && !/^\+?[0-9][0-9 -]{5,19}$/.test(value)) fail(400, `"${value}" is not a valid phone number.`);
+      return { type, label, value };
+    });
+  }
   if (b.payment_accounts !== undefined) {
     if (!Array.isArray(b.payment_accounts) || b.payment_accounts.length > 12) fail(400, 'Payment accounts must be a list of up to 12 entries.');
     const seen = new Set();

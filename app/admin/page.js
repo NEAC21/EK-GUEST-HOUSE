@@ -189,6 +189,19 @@ function Settings() {
     <form className="card" onSubmit={save}>
       <h3 style={{ marginBottom: 14 }}>Guest house</h3>
       <div className="grid2"><SField s={s} set={set} k="name" label="Name" required /><SField s={s} set={set} k="tagline" label="Tagline" /><SField s={s} set={set} k="phone" label="Phone (shown on the site, used for Call to book)" /><SField s={s} set={set} k="email" label="Contact email" /></div>
+      <h3 style={{ margin: '18px 0 6px' }}>More contacts</h3>
+      <p className="note" style={{ marginTop: 0 }}>Extra phone numbers, WhatsApp, Telegram or emails shown on the home page (for example Reception, Manager, Night desk).</p>
+      {(s.contacts || []).map((c, i) => {
+        const upd = (k) => (e) => setS({ ...s, contacts: s.contacts.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) });
+        return (
+          <div className="grid2" key={i} style={{ alignItems: 'end', marginBottom: 8 }}>
+            <div className="field"><label>Type</label><select value={c.type} onChange={upd('type')}><option value="phone">Phone</option><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="email">Email</option></select></div>
+            <div className="field"><label>Label (optional)</label><input value={c.label} onChange={upd('label')} placeholder="Reception" maxLength={40} /></div>
+            <div className="field"><label>{c.type === 'email' ? 'Email address' : c.type === 'telegram' ? 'Telegram username' : 'Phone number'}</label><input value={c.value} onChange={upd('value')} required /></div>
+            <div className="field"><button type="button" className="btn sm danger" onClick={() => setS({ ...s, contacts: s.contacts.filter((_, j) => j !== i) })}>Remove</button></div>
+          </div>);
+      })}
+      <button type="button" className="btn sm ghost" style={{ marginBottom: 14 }} onClick={() => setS({ ...s, contacts: [...(s.contacts || []), { type: 'phone', label: '', value: '' }] })}>+ Add contact</button>
       <SField s={s} set={set} k="address" label="Address" /><SField s={s} set={set} k="map_url" label="Map: paste the coordinates (example 8.7500, 38.9800) or a Google Maps link. Empty = map from the address" />
       <h3 style={{ margin: '18px 0 6px' }}>Brand and photos</h3>
       <p className="note" style={{ marginTop: 0 }}>Glass panels look best over real photos. Pictures are resized in your browser before they upload, so phone photos are fine.</p>
