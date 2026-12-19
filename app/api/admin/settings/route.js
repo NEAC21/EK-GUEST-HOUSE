@@ -34,7 +34,7 @@ export const PUT = handle(async (req) => {
       if (!value) fail(400, 'Fill in or remove the empty contact.');
       if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) fail(400, `"${value}" is not a valid email.`);
       if (type === 'telegram') value = value.replace(/^(https?:\/\/)?(t\.me\/|@)/i, '');
-      if (type === 'telegram' && !/^[A-Za-z0-9_]{4,32}$/.test(value)) fail(400, 'Telegram: enter the username (example: ekguesthouse).');
+      if (type === 'telegram' && !/^[A-Za-z0-9_]{4,32}$/.test(value)) fail(400, 'Telegram: enter the username (example: restguesthouse).');
       if ((type === 'phone' || type === 'whatsapp') && !/^\+?[0-9][0-9 -]{5,19}$/.test(value)) fail(400, `"${value}" is not a valid phone number.`);
       return { type, label, value };
     });

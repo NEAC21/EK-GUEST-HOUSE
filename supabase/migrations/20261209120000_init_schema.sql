@@ -38,7 +38,7 @@ create table if not exists staff (
 
 create table if not exists bookings (
   id uuid primary key default gen_random_uuid(),
-  reference text not null unique default ('EK' || upper(substr(md5(gen_random_uuid()::text), 1, 8))),
+  reference text not null unique default ('REST' || upper(substr(md5(gen_random_uuid()::text), 1, 8))),
   room_id uuid not null references rooms(id),
   room_type_id uuid not null references room_types(id),
   guest_name text not null,

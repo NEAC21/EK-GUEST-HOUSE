@@ -1,4 +1,4 @@
-# EK Guest House – online booking
+# REST Guest House – online booking
 
 Next.js 15 (React 19) + Supabase (database and photo storage) + payment checks by verify.et. Needs Node 20 or newer.
 One app, three parts:
